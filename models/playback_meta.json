@@ -1,0 +1,53 @@
+{
+  "approach": "P1 VoxCNN (own) on log-mel",
+  "trained_at": "2026-12-08 04:42",
+  "enabled": true,
+  "real_eer": 0.171120353676895,
+  "min_mic_acc": 0.75,
+  "n_real_replays": 87,
+  "n_live": 79,
+  "mic_threshold": 0.24,
+  "mic_acc": 0.8692346864542411,
+  "mic_live_ok": 0.8683544303797467,
+  "mic_replay_caught": 0.8701149425287354,
+  "mic_n_live": 79,
+  "mic_n_replay": 87,
+  "results": {
+    "P1 VoxCNN (own) on log-mel": {
+      "acc": 0.924105461393597,
+      "auc": 0.9756552742204168,
+      "eer": 0.07495428682336835,
+      "real_acc": 0.7991504854368932,
+      "real_auc": 0.883272195545718,
+      "real_eer": 0.171120353676895,
+      "real_live_ok": 0.8921832884097035,
+      "real_replay_caught": 0.7229580573951435,
+      "phone_mic_caught": 0.9066666666666666,
+      "phone_mic_clips": 75,
+      "mic_threshold": 0.24,
+      "mic_acc": 0.8692346864542411,
+      "mic_live_ok": 0.8683544303797467,
+      "mic_replay_caught": 0.8701149425287354,
+      "mic_n_live": 79,
+      "mic_n_replay": 87
+    },
+    "P2 WavLM features + own MLP": {
+      "acc": 0.8959824231010671,
+      "auc": 0.9631638783489104,
+      "eer": 0.10389191940860598,
+      "real_acc": 0.7991504854368932,
+      "real_auc": 0.8905380720325116,
+      "real_eer": 0.1966167449111345,
+      "real_live_ok": 0.8369272237196765,
+      "real_replay_caught": 0.7682119205298014,
+      "phone_mic_caught": 0.9066666666666666,
+      "phone_mic_clips": 75,
+      "mic_threshold": 0.42,
+      "mic_acc": 0.8113196566273825,
+      "mic_live_ok": 0.8462025316455695,
+      "mic_replay_caught": 0.7764367816091955,
+      "mic_n_live": 79,
+      "mic_n_replay": 87
+    }
+  }
+}

@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxCheck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:500;font-display:swap;src:url(/static/fonts/BricolageGrotesque-500.ttf)}
+@font-face{font-family:"Bricolage Grotesque";font-weight:600;font-display:swap;src:url(/static/fonts/BricolageGrotesque-600.ttf)}
+@font-face{font-family:"Bricolage Grotesque";font-weight:700;font-display:swap;src:url(/static/fonts/BricolageGrotesque-700.ttf)}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(/static/fonts/BricolageGrotesque-800.ttf)}
+@font-face{font-family:"Instrument Sans";font-weight:400;font-display:swap;src:url(/static/fonts/InstrumentSans-400.ttf)}
+@font-face{font-family:"Instrument Sans";font-weight:500;font-display:swap;src:url(/static/fonts/InstrumentSans-500.ttf)}
+@font-face{font-family:"Instrument Sans";font-weight:600;font-display:swap;src:url(/static/fonts/InstrumentSans-600.ttf)}
+@font-face{font-family:"Instrument Sans";font-weight:700;font-display:swap;src:url(/static/fonts/InstrumentSans-700.ttf)}
+/* palette of the presentation: warm paper, ink, one orange accent, green for human */
+:root{
+  --bg:#ECE8DF;--card:#F5F2EC;--well:#ECE8DF;--ink:#1B1B19;--ink2:#2A2925;--graphite:#6B6962;--mute:#9A968C;
+  --rule:#D6D0C4;--rule2:#C9C3B6;--track:#E2DDD2;
+  --orange:#E2531F;--ai:#E2531F;--human:#3E7A55;--warn:#B7791F;
+  --ai-bg:#F6DDD1;--human-bg:#DAE6DC;--warn-bg:#F2E4CB;--sel:#F4E0D5;
+  --tile:#1B1B19;--tile-ink:#ECE8DF;--focus:rgba(226,83,31,.28);
+  --head:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --num:"IBM Plex Mono","Cascadia Mono",Consolas,monospace;
+  --r:12px;--r-sm:8px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#1B1B19;--card:#232220;--well:#1B1B19;--ink:#ECE8DF;--ink2:#D8D3C8;--graphite:#A29E94;--mute:#77746C;
+  --rule:#33322E;--rule2:#45433E;--track:#2F2E2A;
+  --orange:#EE6A3A;--ai:#EE6A3A;--human:#5E9C74;--warn:#D69634;
+  --ai-bg:#3A2219;--human-bg:#1F2E24;--warn-bg:#352A16;--sel:#33241D;
+  --tile:#2A2925;--tile-ink:#ECE8DF;--focus:rgba(238,106,58,.35);color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--ink);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:var(--bg);transition:background .25s}
+main{max-width:1200px;margin:0 auto;padding:0 40px 32px}
+button{font-family:inherit}
+.hidden{display:none!important}
+:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus)}
+::selection{background:var(--orange);color:#fff}
+
+/* ---------- header ---------- */
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;height:84px;border-bottom:1px solid var(--rule2)}
+.brand{display:flex;align-items:center;gap:11px;font:800 26px/1 var(--head);letter-spacing:-.03em}
+.brand em{font-style:normal;color:var(--orange)}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.tabs{display:flex;gap:6px;padding:4px;background:var(--card);border:1px solid var(--rule);border-radius:40px}
+.tab{border:0;background:none;color:var(--graphite);cursor:pointer;padding:9px 18px;border-radius:40px;font:500 15px/1 var(--body);transition:color .15s,background .15s;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--ink);color:var(--bg)}
+.hright{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.langsw{display:flex;gap:2px;padding:3px;border:1px solid var(--rule);background:var(--card);border-radius:40px}
+.langsw button{border:0;background:none;color:var(--graphite);cursor:pointer;border-radius:40px;font:600 12.5px/1 var(--body);padding:7px 10px;transition:color .15s,background .15s}
+.langsw button:hover{color:var(--ink)}
+.langsw button.on{background:var(--ink);color:var(--bg)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--rule);background:var(--card);color:var(--graphite);cursor:pointer;display:grid;place-items:center;transition:color .15s,border-color .15s}
+.iconbtn:hover{color:var(--ink);border-color:var(--ink)}
+.warnbadge{font:500 13px var(--body);color:var(--ai);background:var(--ai-bg);border-radius:40px;padding:7px 12px}
+
+/* ---------- hero ---------- */
+/* centred header on every tab: one headline, one balanced line of text */
+.hero{text-align:center;margin:60px auto 40px;max-width:820px}
+.hero h1{margin:0;font:800 clamp(44px,5.6vw,76px)/1 var(--head);letter-spacing:-.035em;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--orange)}
+.hero p{margin:16px auto 0;color:var(--graphite);font-size:19px;line-height:1.5;max-width:640px;text-wrap:balance}
+
+/* ---------- panels ---------- */
+.dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:stretch}
+.panel{background:var(--card);border:1px solid var(--rule2);border-radius:var(--r);margin-bottom:24px;transition:background .25s,border-color .25s}
+.dash>.panel{margin:0;display:flex;flex-direction:column}
+.dash>.panel>.pbody{flex:1;display:flex;flex-direction:column;min-height:0}
+/* both top panels keep one height in every state (idle, recording, loaded, result) */
+@media(min-width:961px){.dash>.panel{height:640px}.dash .src{min-height:0;padding:16px}#pane-samples{overflow:auto}}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 26px 0}
+.phead b{font:700 20px/1.2 var(--head);letter-spacing:-.01em;color:var(--ink)}
+.lamp{display:flex;align-items:center;gap:8px;font:500 13px/1 var(--body);color:var(--graphite);border:1px solid var(--rule);padding:7px 12px;border-radius:40px;white-space:nowrap}
+.lamp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.lamp.rec{color:var(--ai);border-color:var(--ai)}.lamp.rec::before{background:var(--ai);animation:blink 1s ease-in-out infinite}
+.lamp.busy{color:var(--warn)}.lamp.busy::before{background:var(--warn);animation:blink .6s ease-in-out infinite}
+.lamp.ok::before{background:var(--human)}
+@keyframes blink{50%{opacity:.2}}
+.pbody{padding:20px 26px 26px}
+.sub{color:var(--graphite);margin:0 0 20px;font-size:16px;line-height:1.55;max-width:680px}
+.small{font-size:14px;color:var(--graphite)}
+
+/* the result panel is always dark, like the dark slides of the deck */
+.stage{background:#1B1B19;border-color:#1B1B19;color:#ECE8DF;
+  --ink:#ECE8DF;--ink2:#D8D3C8;--graphite:#A29E94;--mute:#77746C;--rule:#33322E;--rule2:#45433E;--track:#2F2E2A;--card:#1B1B19;--well:#242320;
+  --ai:#EE6A3A;--human:#5E9C74;--warn:#D69634;--ai-bg:rgba(238,106,58,.15);--human-bg:rgba(94,156,116,.18);--warn-bg:rgba(214,150,52,.14)}
+:root[data-theme="dark"] .stage{background:#232220;border-color:#33322E}
+
+/* ---------- input ---------- */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--well);border-radius:40px;margin-bottom:16px}
+.seg button{border:0;background:none;color:var(--graphite);cursor:pointer;border-radius:40px;font:600 14px/1 var(--body);padding:10px 8px;display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;transition:color .15s,background .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.src{flex:1;border-radius:var(--r-sm);padding:24px;background:var(--well);text-align:center;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border:1.5px solid transparent;transition:border-color .2s}
+label.src{cursor:pointer;border:1.5px dashed var(--rule2)}
+label.src:hover,.src.drag{border-color:var(--orange)}
+label.src b{font:700 19px/1.3 var(--head)}
+#pane-samples{justify-content:center}
+#pane-samples .samples{max-width:340px}
+.recbtn{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;background:var(--ink);color:var(--bg);display:grid;place-items:center;
+  box-shadow:0 0 0 10px color-mix(in srgb,var(--ink) 6%,transparent);transition:transform .2s,background .2s}
+.recbtn:hover{transform:scale(1.04)}
+.recbtn.live{background:var(--orange);color:#fff;animation:ring 1.4s ease-out infinite}
+.recbtn:disabled{opacity:.5;cursor:wait}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--orange) 50%,transparent)}100%{box-shadow:0 0 0 26px transparent}}
+.timer{font:500 14px/1.4 var(--body);color:var(--graphite);min-height:20px;font-variant-numeric:tabular-nums}
+.timer.live{color:var(--orange);font:500 26px/1.1 var(--num);letter-spacing:-.02em}
+.samples{display:flex;flex-direction:column;gap:8px;width:100%}
+.sample{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--rule);border-radius:var(--r-sm);padding:10px 12px;color:var(--ink);font:500 15px var(--body);cursor:pointer;transition:border-color .15s}
+.sample:hover{border-color:var(--ink)}
+.sample svg{flex:none;width:30px;height:30px;padding:9px;border-radius:50%;background:var(--orange);color:#fff}
+.preview{margin-top:16px;display:none}
+.preview.on{display:block}
+.fileline{display:flex;justify-content:space-between;align-items:center;gap:10px;font:500 14px var(--body);color:var(--graphite);margin-bottom:8px}
+.fileline span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+canvas.wave{width:100%;height:60px;display:block;background:var(--well);border-radius:var(--r-sm)}
+audio{width:100%;height:40px;margin-top:10px}
+.btn{background:var(--ink);color:var(--bg);border:1.5px solid var(--ink);border-radius:var(--r-sm);padding:11px 18px;font:600 15px/1 var(--body);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover:not(:disabled){background:var(--orange);border-color:var(--orange);color:#fff}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--rule2)}
+.btn.ghost:hover:not(:disabled){background:none;color:var(--orange);border-color:var(--orange)}
+.btn.wide{width:100%;height:54px;margin-top:16px;font:700 18px/1 var(--head)}
+.btn.small{padding:9px 14px;font-size:14px}
+.link{background:none;border:0;color:var(--graphite);cursor:pointer;font:500 14px var(--body);padding:2px 0;white-space:nowrap}
+.link:hover{color:var(--orange)}
+.status{min-height:22px;font-size:14px;color:var(--graphite);margin:12px 0 0}
+.status:empty{min-height:0;margin:0}
+.status.err{color:var(--ai)}
+.hint{font-size:13px;color:var(--mute);margin-top:8px}
+kbd{border:1px solid var(--rule2);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:500 12px var(--body);color:var(--ink2);background:var(--card)}
+.spinner{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- result ---------- */
+.readout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;align-items:center}
+.gauge{position:relative;width:230px;max-width:100%;margin:0 auto}
+.vu{width:100%;display:block;overflow:visible}
+.vu text{font:500 12px var(--body)}
+#gfill{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.vunum{position:absolute;left:0;right:0;bottom:26px;text-align:center;font:500 30px/1 var(--num);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.vunum small{display:block;font:500 12.5px/2.1 var(--body);letter-spacing:0;color:var(--mute)}
+/* waiting state: everything centred, with a short guide to the result */
+.stage .pbody{justify-content:center}
+.stage .readout{grid-template-columns:1fr;justify-items:center;text-align:center;gap:20px}   /* gauge centred in every state */
+.idle h3{margin:0;font:700 28px/1.1 var(--head);letter-spacing:-.02em}
+.idle>p{margin:8px 0 0;color:var(--graphite);font-size:16px}
+.guide{list-style:none;margin:30px auto 0;padding:20px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:600px;text-align:center;border-top:1px solid var(--rule)}
+.guide li{padding:2px 18px}
+.guide li + li{border-left:1px solid var(--rule)}
+.guide b{display:block;font:600 15px/1.3 var(--body);color:var(--ink);margin-bottom:6px}
+.guide span{display:block;font-size:13.5px;line-height:1.45;color:var(--graphite);text-wrap:balance}
+.stamp{display:inline-flex;align-items:center;gap:8px;font:600 13.5px/1 var(--body);padding:7px 13px 7px 11px;border-radius:40px;margin:0 0 12px}
+.stamp::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stamp.ai{color:#fff;background:var(--ai)}.stamp.human{color:#fff;background:var(--human)}.stamp.warn{color:#1B1B19;background:var(--warn)}
+.result.on .stamp{animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.vtext h3{margin:0;font:700 clamp(26px,2.6vw,34px)/1.08 var(--head);letter-spacing:-.02em}
+.result{display:none}
+.result.on{display:block}
+.details{display:none;margin-top:24px}
+.stage.waiting .quick{display:none}
+.quick{margin-top:30px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.quick .metrics{align-self:stretch}
+.quick .metrics div,.quick .metrics div:first-child{text-align:center;padding:14px 8px}.quick .metrics>div>span{justify-content:center}
+.more{display:inline-flex;align-items:center;gap:7px;color:var(--graphite)}
+.dnote{font-size:13.5px;color:var(--graphite)}
+.analysis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:start}
+.acol .meters{margin-top:0;grid-template-columns:1fr;gap:24px}.acol .tl-head{margin-top:0}
+.details.on{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+/* three labelled figures under the verdict */
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.metrics div{padding:14px 0 14px 18px;border-left:1px solid var(--rule)}
+.metrics div:first-child{border-left:0;padding-left:0}
+.metrics>div>span{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--graphite);margin-bottom:4px}
+.metrics b{display:block;font:500 20px/1.2 var(--num);letter-spacing:-.02em;color:var(--ink)}
+/* two explained meters */
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;margin-top:22px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.mhead>span{font:600 15px/1.3 var(--body);color:var(--ink)}
+.mhead b{font:500 18px var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meter p{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--graphite)}
+.led{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.led i{display:block;height:100%;width:0;border-radius:inherit;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.pbwarn{margin-top:20px;padding:12px 16px;border-radius:var(--r-sm);background:var(--warn-bg);font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.pbwarn b{color:var(--warn)}
+/* timeline: one bar per 2 s window, dashed line = 50 % */
+.tl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:26px 0 12px}
+.tl-head>span:first-child{font:600 15px var(--body);color:var(--ink)}
+.tl-head>span:last-child{font-size:13.5px;color:var(--graphite)}
+.tape{padding:0}
+.timeline{display:flex;gap:6px;align-items:flex-end;height:84px;position:relative;border-bottom:1.5px solid var(--rule2)}
+.timeline::after{content:"";position:absolute;right:0;top:50%;left:0;border-top:1.5px dashed var(--mute);opacity:.6;pointer-events:none}
+.timeline div{flex:1;min-width:3px;max-width:none;border-radius:3px 3px 0 0;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.9,.3,1) backwards}
+@keyframes grow{from{transform:scaleY(0)}}
+.ticks{display:flex;gap:6px;font:500 12px/24px var(--body);color:var(--mute);font-variant-numeric:tabular-nums}
+.ticks span{flex:1;min-width:3px;max-width:none;text-align:left;overflow:hidden;white-space:nowrap}
+.note{font-size:13.5px;color:var(--graphite);margin:14px 0 0}
+.note:empty{display:none}
+.fb{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px 20px;align-items:center;margin-top:30px;padding:16px 20px;border:1px solid var(--rule);border-radius:var(--r-sm)}
+.fb > span:first-child{font:700 17px var(--head);color:var(--ink)}
+.fbconsent{font-size:13.5px!important;line-height:1.45;color:var(--graphite)}
+#fbStatus{grid-column:1/-1;font:600 14px var(--body)}
+#fbStatus:empty{display:none}
+#fbStatus:not(:empty){padding:9px 12px;border-radius:6px;background:color-mix(in srgb,currentColor 14%,transparent)}
+#fbStatus.ok{color:var(--human)} #fbStatus.err{color:var(--ai)}
+.fb button.chosen{border-color:currentColor;color:var(--orange)}
+
+/* ---------- collect ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* collect: sentence + recorder on the left, a short form on the right */
+.collect{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.cmain{display:flex;flex-direction:column;gap:14px}
+.readcard{flex:1;background:var(--well);border-radius:var(--r-sm);padding:26px 30px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:200px}
+.rlabel{font:600 13.5px var(--body);color:var(--orange)}
+.sentence{margin:0;font:600 clamp(26px,2.8vw,36px)/1.22 var(--head);letter-spacing:-.015em;color:var(--ink);text-wrap:pretty}
+.nextbtn{align-self:flex-start;display:inline-flex;align-items:center;gap:7px}
+.recorder{display:flex;align-items:center;gap:18px;border:1px solid var(--rule);border-radius:var(--r-sm);padding:14px 18px;min-height:92px}
+.recbtn.sm{width:60px;height:60px;flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--ink) 6%,transparent)}
+.recbtn.sm svg{width:24px;height:24px}
+.rinfo{flex:1;min-width:0}
+.rinfo .timer{text-align:left}
+.rinfo audio{display:block;margin-top:8px;height:36px}
+.rinfo audio.hidden{display:none}
+.cside{display:flex;flex-direction:column;gap:18px;border-left:1px solid var(--rule);padding-left:28px}
+.field{display:grid;gap:8px}
+.field>span{font:600 14px var(--body);color:var(--ink)}
+.kindsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--well);border-radius:40px}
+.kindsw button{border:0;background:none;color:var(--graphite);cursor:pointer;border-radius:40px;font:600 14px/1 var(--body);padding:10px 8px;white-space:nowrap;transition:color .15s,background .15s}
+.kindsw button:hover{color:var(--ink)}
+.kindsw button.on{background:var(--ink);color:var(--bg)}
+.fhint{margin:0;font-size:13px;line-height:1.45;color:var(--graphite)}
+.cside .btn.wide{margin-top:0}
+.cside .status{margin:0}
+.stats.mini{grid-template-columns:1fr 1fr;gap:16px;margin-top:2px}
+.stats.mini .stat{border-top-width:1.5px;padding-top:10px}
+.stats.mini .stat b{font-size:24px}
+.stats.mini .stat span{font-size:13px}
+input[type=text],select{background:var(--card);color:var(--ink);border:1px solid var(--rule2);border-radius:var(--r-sm);height:46px;padding:0 14px;font:15px var(--body);min-width:0;width:100%;transition:border-color .15s}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px var(--focus)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px;margin-top:24px}
+.stat{border-top:2px solid var(--ink);padding-top:12px}
+.stat b{display:block;font:500 34px/1.1 var(--num);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.stat span{font-size:14px;color:var(--graphite)}
+
+
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;cursor:pointer;max-width:760px}
+.consent input{width:18px;height:18px;margin-top:2px;accent-color:var(--orange);flex:none}
+
+/* ---------- how it works ---------- */
+h2.sec{margin:0 0 6px;font:700 clamp(26px,2.6vw,32px)/1.1 var(--head);letter-spacing:-.02em}
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.step{border-radius:var(--r-sm);padding:22px 22px 24px;background:var(--tile);color:var(--tile-ink);position:relative}
+.step b{display:block;font:700 22px/1.15 var(--head);letter-spacing:-.01em;margin-bottom:8px}
+.sico{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:rgba(238,106,58,.14);color:#EE6A3A;margin-bottom:18px}
+.sico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.step span{font-size:15px;line-height:1.5;opacity:.8}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.tbl th,.tbl td{padding:12px 12px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;vertical-align:middle}
+.tbl th{font:600 13.5px var(--body);color:var(--graphite);border-bottom:1.5px solid var(--rule2)}
+.tbl td.small{white-space:normal;min-width:180px;max-width:300px}
+.tbl tr.sel td{background:var(--sel);font-weight:600}
+.tbl tr.sel td:first-child{border-radius:6px 0 0 6px}.tbl tr.sel td:last-child{border-radius:0 6px 6px 0}
+.tbl td.num,.tbl th.num{text-align:right}
+.tbl td.num{font-family:var(--num);font-size:14.5px;font-variant-numeric:tabular-nums}
+.tbl td.id{font-family:var(--num);font-size:14px;color:var(--mute);width:64px}
+.tbl tr.sel td.id{color:var(--orange)}
+.tbl td.barcell{width:150px;padding-left:4px}
+.scroll{overflow-x:auto}
+.ebar{display:inline-block;height:6px;border-radius:3px;background:var(--rule2);vertical-align:middle;margin-left:10px}
+.track{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.track i{display:block;height:100%;border-radius:inherit}
+/* per-language cards */
+.langcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:6px 0 26px}
+.legend{display:flex;gap:8px 24px;flex-wrap:wrap;margin:14px 0 14px;font-size:14px;color:var(--graphite)}
+.legend>span{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.dot.h{background:var(--human)}.dot.a{background:var(--orange)}
+.lcard{border:1px solid var(--rule);border-radius:var(--r-sm);padding:18px 18px 20px;background:var(--bg)}
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.lcard h4{margin:0;font:700 19px/1.2 var(--head);letter-spacing:-.01em}
+.lcode{font:600 11.5px/1 var(--body);letter-spacing:.04em;color:var(--graphite);border:1px solid var(--rule2);border-radius:40px;padding:5px 8px}
+.lvals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lval{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:104px;width:100%;justify-self:center}
+.lval svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lval circle{fill:none;stroke-width:3.2}
+.lval .rt{stroke:var(--track)}
+.lval .rf{stroke-linecap:round}
+.lval.h .rf{stroke:var(--human)}.lval.a .rf{stroke:var(--orange)}
+.lval b{position:relative;font:500 15px var(--num);letter-spacing:-.03em;color:var(--ink)}
+.subh{font:600 15px var(--body);color:var(--ink);margin:0 0 4px}
+/* figures: centred, side by side */
+.figgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-items:start}
+.figgrid:has(figure + figure){grid-template-columns:4fr 5fr}   /* square ROC + 5:4 preprocessing figure end at the same height */
+.figgrid figure:only-child img.fig{max-width:620px}
+.figgrid figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.figgrid figcaption{align-self:stretch;font:700 20px/1.2 var(--head);letter-spacing:-.01em}
+img.fig{display:block;width:100%;border-radius:var(--r-sm);border:1px solid var(--rule);background:#fff}
+
+/* ---------- gate, banner, footer ---------- */
+.gate{margin:40px auto 0;padding:32px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--card);display:grid;gap:10px;max-width:520px}
+.gate b{font:800 30px/1.1 var(--head);letter-spacing:-.02em}
+.gaterow{display:flex;gap:10px;margin-top:8px}.gaterow input{flex:1;font:500 17px var(--num);letter-spacing:3px;text-transform:uppercase}
+.locked #tab-check,.locked #tab-collect,.locked .tabs{display:none!important}
+.banner{margin:18px 0 0;padding:12px 16px;border-radius:var(--r-sm);background:var(--ai-bg);color:var(--ink2);font-size:14.5px}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;padding-top:18px;border-top:1px solid var(--rule2);font-size:13.5px;color:var(--graphite)}
+.foot b{color:var(--orange)}
+
+/* ---------- type scale: every text on the page uses one of these sizes ---------- */
+.lamp,.hint,kbd,.ticks,.tbl th,.lcode,.vunum small,.vu text{font-size:13px}
+.small,.status,.note,.fhint,.consent,.fbconsent,.meter p,.metrics>div>span,.guide span,.legend,.dnote,
+.tl-head>span:last-child,.fileline,.timer,.step span,.stat span,.pbwarn,.banner,.foot,.rlabel,
+.tbl td,.tbl td.num,.tbl td.id,.lrow,.stats.mini .stat span{font-size:14px!important;line-height:1.5}
+.tab,.seg button,.kindsw button,input[type=text],select,.btn,.btn.small,.link,.field>span,.mhead>span,
+.guide b,.tl-head>span:first-child,.sample,.subh,label.src .small{font-size:15px}
+.sub,.idle>p{font-size:16px}
+.btn.wide{font:600 16px/1 var(--body)}
+.phead b{font-size:20px}
+.fb > span:first-child,.lcard h4{font-size:18px}
+.step b{font-size:20px}
+.idle h3{font-size:26px}
+.vtext h3{font-size:30px}
+label.src b{font-size:18px}
+
+/* ---------- smaller screens ---------- */
+@media(max-width:1000px){
+  .hero{margin:40px auto 28px}
+  .dash{grid-template-columns:minmax(0,1fr)}
+  .langcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  main{padding:0 20px 28px}
+  header{grid-template-columns:1fr auto;height:auto;padding:14px 0;row-gap:12px}
+  .tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;overflow-x:auto;scrollbar-width:none}.tab{flex:1}
+  .pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .figgrid,.figgrid:has(figure + figure){grid-template-columns:1fr}
+  .collect{grid-template-columns:1fr}.cside{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:20px}
+  .analysis{grid-template-columns:1fr;gap:28px}
+  .fb{grid-template-columns:1fr auto auto}.fb .fbconsent{grid-column:1/-1;grid-row:2}
+  .fb .btn{white-space:nowrap}
+}
+@media(max-width:600px){
+  main{padding:0 16px 24px}
+  .brand{font-size:22px;gap:9px}.logo{width:30px;height:30px}
+  .hright{gap:6px}.langsw button{padding:6px 7px;font-size:11.5px}.iconbtn{width:34px;height:34px}
+  .tab{padding:9px 10px;font-size:14px}
+  .hero p{font-size:17px}
+  .phead{padding:18px 18px 0}.pbody{padding:16px 18px 20px}
+  .seg button{font-size:13px}.seg button svg{display:none}
+  .readout{grid-template-columns:1fr;gap:16px;justify-items:center;text-align:center}
+  .guide{grid-template-columns:1fr;max-width:280px;gap:14px}.guide li + li{border-left:0;border-top:1px solid var(--rule);padding-top:14px}
+  .metrics b{font-size:16px}.metrics div{padding-left:12px}
+  .fb{grid-template-columns:1fr 1fr}.fb > span:first-child{grid-column:1/-1}
+  .grid,.pipe,.langcards{grid-template-columns:1fr}
+  .foot{flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .collect{grid-template-columns:1fr}.cside{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:20px}
+  .readcard{padding:20px;min-height:0}
+}
+/* ---------- info marks: hover (or tap) for a short explanation with a small visual ---------- */
+.ttl{display:inline-flex;align-items:center;gap:8px}
+.info{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--rule2);
+  color:var(--graphite);font:600 11px/1 var(--body);cursor:help;transition:color .15s,border-color .15s;z-index:5}
+.info:hover,.info:focus-visible{color:var(--orange);border-color:var(--orange)}
+.tip{position:absolute;left:-14px;bottom:calc(100% + 12px);width:310px;display:block;padding:16px 18px;border-radius:12px;
+  background:#1B1B19;color:#ECE8DF;text-align:left;font:400 14px/1.5 var(--body);letter-spacing:0;white-space:normal;
+  box-shadow:0 14px 40px rgba(27,27,25,.22);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s,transform .15s,visibility .15s;z-index:40;cursor:default}
+.tip::after{content:"";position:absolute;left:18px;top:100%;border:7px solid transparent;border-top-color:#1B1B19}
+.info:hover .tip,.info:focus .tip,.info:focus-within .tip{opacity:1;visibility:visible;transform:none}
+.stage .tip{background:#F5F2EC;color:#1B1B19}.stage .tip::after{border-top-color:#F5F2EC}
+:root[data-theme="dark"] .tip{background:#F5F2EC;color:#1B1B19}:root[data-theme="dark"] .tip::after{border-top-color:#F5F2EC}
+.tp{display:block;margin:0 0 12px}.tp:last-child{margin-bottom:0}.tp.mute{opacity:.65;font-size:13px}
+.wbar,.cscale{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:0 0 10px}
+.wbar i,.cscale i,.wleg i{display:block}
+.o1{background:#E2531F}.o2{background:#F08A5E}.r1{background:#8F8B82}.r2{background:#A9A59C}.r3{background:#77746C}
+.k3{background:color-mix(in srgb,currentColor 85%,transparent)}.k2{background:color-mix(in srgb,currentColor 45%,transparent)}.k1{background:color-mix(in srgb,currentColor 18%,transparent)}
+.wleg{display:grid;gap:5px;font-size:13px}.wleg.row{display:flex;gap:16px;margin-top:8px}
+.wleg>span{display:flex;align-items:center}.wleg i{width:9px;height:9px;border-radius:2px;margin-right:7px;flex:none}
+.cap{text-transform:capitalize}
+.cleg{display:flex;justify-content:space-between;font-size:12px;opacity:.65;margin-top:-4px}
+.tlogic{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tlogic .q{padding:5px 9px;border-radius:6px;background:color-mix(in srgb,currentColor 12%,transparent);font-size:13px;font-weight:500}
+.tlogic .q.a{background:#E2531F;color:#fff}.tlogic b{font-size:13px;color:#E2531F}
+.twin{display:block;width:100%;height:auto;margin-top:2px}
+.twin rect{fill:rgba(226,83,31,.16);stroke:#E2531F;stroke-width:1.2}
+.twin text{font:500 10.5px var(--body);fill:currentColor;text-anchor:middle}
+.twin path{stroke:currentColor;stroke-opacity:.4;stroke-width:1}
+/* timeline as a heat strip: one segment per 2 s slice, colour = verdict, strength = certainty */
+.timeline{display:flex;gap:3px;height:56px;align-items:stretch;border:0}
+.timeline::after{content:none}
+.timeline div{flex:1;min-width:2px;display:grid;place-items:center;border-radius:0;
+  background:color-mix(in srgb,var(--ai) calc(var(--o) * 100%),var(--track));animation:fadein .5s ease backwards}
+.timeline div.h{background:color-mix(in srgb,var(--human) calc(var(--o) * 100%),var(--track))}
+.timeline div:first-child{border-radius:8px 0 0 8px}.timeline div:last-child{border-radius:0 8px 8px 0}
+.timeline div:only-child{border-radius:8px}
+.timeline div span{font:500 13px var(--num);color:#fff;letter-spacing:-.02em}
+@keyframes fadein{from{opacity:0}}
+.tlleg{display:flex;gap:18px;margin-top:8px;font-size:13px;color:var(--graphite)}
+.tlleg>span{display:flex;align-items:center;gap:7px}
+.tlleg{flex-wrap:wrap;row-gap:6px}.tlleg>span{white-space:nowrap}
+@media(max-width:600px){
+  .tip{position:fixed;left:16px;right:16px;bottom:16px;width:auto}.tip::after{content:none}
+  .details .phead{flex-direction:column;align-items:flex-start;gap:4px}
+  .tl-head{flex-direction:column;align-items:flex-start;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="2" height="4" rx="1"/><rect x="4.5" y="3" width="2" height="10" rx="1"/><rect x="8" y="1" width="2" height="14" rx="1"/><rect x="11.5" y="4.5" width="2" height="7" rx="1"/></svg></span>
+    <span>VoxCheck<em>.</em></span>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab on" data-tab="check"><span data-i18n="tab_check">Check a voice</span></button>
+    <button class="tab" data-tab="collect"><span data-i18n="tab_collect">Collect data</span></button>
+    <button class="tab" data-tab="about"><span data-i18n="tab_about">How it works</span></button>
+  </nav>
+  <div class="hright">
+    {% if not meta %}<span class="warnbadge" data-i18n="no_model">Model not loaded — run scripts/train.py</span>{% endif %}
+    <div class="langsw" role="group" aria-label="Interface language">
+      <button data-lang="uz">UZ</button><button data-lang="en" class="on">EN</button><button data-lang="ru">RU</button>
+    </div>
+    <button class="iconbtn" id="theme" title="Light / dark" aria-label="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="banner hidden" id="banner" role="alert"></div>
+<div class="gate hidden" id="gate">
+  <b data-i18n="gate_title">Enter the team access code</b>
+  <span class="small" data-i18n="gate_sub">You got it together with this link.</span>
+  <form class="gaterow" id="gateForm"><input type="text" id="gateCode" autocomplete="off" maxlength="64" aria-label="Access code">
+    <button class="btn" type="submit" data-i18n="gate_btn">Continue</button></form>
+  <span class="status err" id="gateErr"></span>
+</div>
+
+
+<!-- ===================== CHECK ===================== -->
+<section id="tab-check">
+ <div class="hero">
+   <div>
+     <h1 data-i18n-html="hero">Is this voice <em>real?</em></h1>
+     <p data-i18n="hero_sub">Record or upload 3–15 seconds of speech in Uzbek, English or Russian.</p>
+   </div>
+ </div>
+ <div class="dash">
+  <!-- A: input -->
+  <div class="panel">
+    <div class="phead"><b data-i18n="p_input">Audio</b><span class="lamp" id="lampIn">standby</span></div>
+    <div class="pbody">
+      <div class="seg">
+        <button class="on" data-src="mic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><span data-i18n="src_mic">Microphone</span></button>
+        <button data-src="upload"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17v3h16v-3M7 9l5-5 5 5M12 4v12"/></svg><span data-i18n="src_upload">Upload</span></button>
+        {% if samples %}<button data-src="samples"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg><span data-i18n="src_samples">Samples</span></button>{% endif %}
+      </div>
+      <div class="src" id="pane-mic">
+        <button class="recbtn" id="rec" title="R" aria-label="Record"></button>
+        <div class="timer" id="timer" data-i18n="rec_hint">Press to record · max 30 s</div>
+      </div>
+      <label class="src hidden" id="drop">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--ai)"><path d="M4 17v3h16v-3M7 9l5-5 5 5M12 4v12"/></svg>
+        <div><b data-i18n="drop_title">Drop an audio file</b><br><span class="small" data-i18n="drop_sub">or click to browse · wav, mp3, ogg, m4a, webm, flac</span></div>
+        <input type="file" id="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.webm,.flac,.opus" hidden>
+      </label>
+      {% if samples %}
+      <div class="src hidden" id="pane-samples">
+        <div class="samples">
+        {% for s in samples %}<button class="sample" data-src="{{ url_for('static', filename='samples/' + s) }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>{{ s.rsplit('.',1)[0] }}</button>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <div class="preview" id="preview">
+        <div class="fileline"><span id="fname"></span><button class="link" id="clear">✕ <span data-i18n="clear">clear</span></button></div>
+        <canvas class="wave" id="wave"></canvas>
+        <audio id="player" controls></audio>
+      </div>
+      <button class="btn wide" id="analyze" disabled data-i18n="analyze">Analyze voice</button>
+      <p class="status" id="status"></p>
+      <div class="hint" data-i18n-html="hint_keys"><kbd>R</kbd> record / stop · <kbd>Enter</kbd> analyze</div>
+    </div>
+  </div>
+
+  <!-- B: analysis -->
+  <div class="panel stage waiting">
+    <div class="phead"><b data-i18n="p_analysis">Result</b><span class="lamp" id="lampOut">standby</span></div>
+    <div class="pbody">
+      <div class="readout">
+        <div>
+          <div class="gauge">
+          <svg class="vu" viewBox="0 0 220 128" aria-hidden="true">
+            <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="butt"/>
+            <path id="gfill" d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="butt" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="opacity:0"/>
+            <line x1="110" y1="6" x2="110" y2="30" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 3"/>
+            <text x="20" y="127" fill="var(--mute)" text-anchor="middle" data-i18n="meter_human">Human</text>
+            <text x="200" y="127" fill="var(--mute)" text-anchor="middle" data-i18n="meter_ai">AI</text>
+          </svg>
+          <div class="vunum"><span id="gnum">—</span><small data-i18n="ai_prob">AI probability</small></div>
+          </div>
+        </div>
+        <div>
+          <div class="idle" id="empty">
+            <h3 data-i18n="wait_title">Waiting for a voice.</h3>
+            <p data-i18n="wait_sub">Record, upload or pick a sample.</p>
+            <ul class="guide">
+              <li><b data-i18n="g1">AI probability</b><span data-i18n="g1t">0–100%. Above 50% means AI.</span></li>
+              <li><b data-i18n="g2">Timeline</b><span data-i18n="g2t">A score for every 2 seconds.</span></li>
+              <li><b data-i18n="g3">Speaker check</b><span data-i18n="g3t">Was it played from a phone?</span></li>
+            </ul>
+          </div>
+          <div class="result" id="result">
+            <div class="stamp" id="stamp"></div>
+            <div class="vtext"><h3 id="verdict"></h3></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- short answer: three figures and a pointer to the details below -->
+      <div class="quick">
+        <div class="metrics">
+          <div><span><span data-i18n="m_conf">Confidence</span><span class="info" tabindex="0" role="button" aria-label="More information">i<span class="tip" role="tooltip"><span class="tp" data-i18n="i_conf">How far the score is from the 50% line. Near 50% the model is unsure; near 0% or 100% it is sure.</span><span class="cscale"><i class="k3" style="flex:20"></i><i class="k2" style="flex:15"></i><i class="k1" style="flex:30"></i><i class="k2" style="flex:15"></i><i class="k3" style="flex:20"></i></span><span class="cleg"><span>0%</span><span>50%</span><span>100%</span></span><span class="wleg row"><span><i class="k3"></i><span class="cap" data-i18n="c_high">high</span></span><span><i class="k2"></i><span class="cap" data-i18n="c_medium">medium</span></span><span><i class="k1"></i><span class="cap" data-i18n="c_low">low</span></span></span></span></span></span><b id="conf"></b></div>
+          <div><span data-i18n="m_len">Clip length</span><b id="dur"></b></div>
+          <div><span data-i18n="m_time">Analysis time</span><b id="lat"></b></div>
+        </div>
+        <button class="link more" type="button" onclick="document.getElementById('details').scrollIntoView({behavior:'smooth', block:'start'})"><span data-i18n="more">Detailed analysis below</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+ <!-- detailed analysis: appears under both panels once there is a result -->
+ <div class="panel details" id="details">
+   <div class="phead"><b data-i18n="d_title">Detailed analysis</b><span class="dnote" data-i18n="disclaimer">A probability, not proof.</span></div>
+   <div class="pbody">
+     <div class="analysis">
+       <div class="acol">
+         <div class="meters">
+           <div class="meter">
+             <div class="mhead"><span class="ttl"><span data-i18n="bar_ai">Voice sounds AI</span><span class="info" tabindex="0" role="button" aria-label="More information">i<span class="tip" role="tooltip"><span class="tp" data-i18n="i_voice">Five models score every 2-second slice of the audio. This number is their weighted average over the whole clip; above 50% the voice sounds AI-generated.</span><span class="wbar"><i class="o1" style="flex:20"></i><i class="o2" style="flex:10"></i><i class="r1" style="flex:30"></i><i class="r2" style="flex:30"></i><i class="r3" style="flex:10"></i></span><span class="wleg"><span><i class="o1"></i><span data-i18n="i_voice_own">Our 2 CNNs</span>&nbsp;· 30%</span><span><i class="r1"></i><span data-i18n="i_voice_re">3 pretrained encoders + our heads</span>&nbsp;· 70%</span></span></span></span></span><b id="anum"></b></div>
+             <div class="led" id="aled"></div>
+             <p data-i18n="bar_ai_d">How synthetic the voice sounds to our five models.</p>
+           </div>
+           <div class="meter hidden" id="pbrow">
+             <div class="mhead"><span class="ttl"><span data-i18n="bar_pb">Played through a speaker</span><span class="info" tabindex="0" role="button" aria-label="More information">i<span class="tip" role="tooltip"><span class="tp" data-i18n="i_pb">A separate model we trained on real recordings of voices played from phones and laptops. For microphone recordings the answer is AI only when both checks agree:</span><span class="tlogic"><span class="q" data-i18n="i_pb_q1">From a speaker?</span><b>+</b><span class="q" data-i18n="i_pb_q2">Sounds AI?</span><b>=</b><span class="q a" data-i18n="meter_ai">AI</span></span><span class="tp mute" data-i18n="i_pb_note">For uploaded files it is shown for information only.</span></span></span></span><b id="pnum"></b></div>
+             <div class="led" id="pled"></div>
+             <p data-i18n="bar_pb_d">How likely the sound came out of a phone or laptop speaker instead of a live voice.</p>
+           </div>
+         </div>
+       </div>
+       <div class="acol">
+         <div class="tl-head"><span class="ttl"><span data-i18n="tl_title">AI over time</span><span class="info" tabindex="0" role="button" aria-label="More information">i<span class="tip" role="tooltip"><span class="tp" data-i18n="i_tl">The clip is cut into 2-second slices that overlap by 1 second, and each slice gets its own score. A few orange slices in a green clip can point to a short edited part.</span><svg class="twin" viewBox="0 0 268 74" aria-hidden="true"><rect x="2" y="4" width="132" height="16" rx="4"/><rect x="68" y="25" width="132" height="16" rx="4"/><rect x="134" y="46" width="132" height="16" rx="4"/><text x="68" y="15.5">0–2 s</text><text x="134" y="36.5">1–3 s</text><text x="200" y="57.5">2–4 s</text><path d="M2 71H266"/></svg></span></span></span><span data-i18n="tl_sub">bar = 2 s</span></div>
+         <div class="tape"><div class="timeline" id="timeline"></div><div class="ticks" id="ticks"></div></div>
+         <div class="tlleg"><span><i class="dot a"></i><span data-i18n="tl_ai">sounds AI</span></span><span><i class="dot h"></i><span data-i18n="tl_hu">sounds human</span></span><span data-i18n="tl_str">stronger colour = more certain</span></div>
+       </div>
+     </div>
+     <div class="pbwarn hidden" id="pbwarn" data-i18n-html="pbwarn"></div>
+     <p class="note" id="unsureNote" style="color:var(--warn)"></p>
+     <div class="fb" id="fb">
+       <span data-i18n="fb_q">Wrong?</span>
+       <label class="consent fbconsent"><input type="checkbox" id="fbConsent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).</span></label>
+       <button class="btn ghost small" data-label="ai" data-i18n="fb_ai">It was AI</button>
+       <button class="btn ghost small" data-label="human" data-i18n="fb_human">It was a human</button>
+       <span id="fbStatus" class="small"></span>
+     </div>
+   </div>
+ </div>
+</section>
+
+<!-- ===================== COLLECT ===================== -->
+<section id="tab-collect" class="hidden">
+  <div class="hero sm">
+    <h1 data-i18n="c_title">Grow the dataset</h1>
+    <p data-i18n="c_hero_sub">Your voice makes the model better. Every recording is saved with your consent.</p>
+  </div>
+  <div class="panel">
+    <div class="phead"><b data-i18n="c_rec_h">Record a sentence</b><span class="lamp" id="lampCol">Standby</span></div>
+    <div class="pbody">
+      <p class="sub" data-i18n="c_sub">Read the sentence aloud, listen back, then save.</p>
+      <div class="collect">
+        <!-- left: what to say and the recorder -->
+        <div class="cmain">
+          <div class="readcard">
+            <span class="rlabel" data-i18n="c_read">Read this aloud</span>
+            <p class="sentence" id="sentence"></p>
+            <button class="link nextbtn" id="next" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span data-i18n="c_next">Another sentence</span></button>
+          </div>
+          <div class="recorder">
+            <button class="recbtn sm" id="rec2" aria-label="Record"></button>
+            <div class="rinfo">
+              <div class="timer" id="timer2" data-i18n="c_rec">Press to record</div>
+              <audio id="player2" controls class="hidden"></audio>
+            </div>
+          </div>
+        </div>
+        <!-- right: who, what kind, consent, save -->
+        <div class="cside">
+          <label class="field hidden" id="codeRow"><span data-i18n="c_code">Team access code</span>
+            <input type="text" id="accessCode" autocomplete="off" maxlength="64"></label>
+          <label class="field"><span data-i18n="c_name">Your name</span>
+            <input type="text" id="speaker" data-i18n-ph="c_speaker" placeholder="e.g. aziz" maxlength="30"></label>
+          <div class="field"><span data-i18n="c_kind">This recording is</span>
+            <div class="kindsw" role="group"><button type="button" class="on" data-kind="human" data-i18n="c_k_h">Real voice</button><button type="button" data-kind="ai" data-i18n="c_k_ai">AI or altered</button></div>
+            <input type="hidden" id="label" value="human">
+            <p class="fhint" data-i18n="c_k_hint">AI or altered means text-to-speech, a cloned voice or a voice changer, recorded in any way.</p>
+          </div>
+          <label class="consent"><input type="checkbox" id="consent"> <span data-i18n="c_consent">I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).</span></label>
+          <button class="btn wide" id="save" disabled data-i18n="c_save">Save recording</button>
+          <p class="status" id="cstatus"></p>
+          <div class="stats mini" id="stats"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="tab-about" class="hidden">
+  <div class="hero sm">
+    <h1 data-i18n-html="a_hero">From voice to <em>verdict.</em></h1>
+    <p data-i18n="a_hero_sub">How the data was built, which models we compared and how well the final one works.</p>
+  </div>
+  <div class="panel"><div class="pbody">
+    <h2 class="sec" data-i18n="a_pipe">Pipeline</h2>
+    <p class="sub" data-i18n="a_pipe_sub">Reused parts are listed in the README.</p>
+    <div class="pipe">
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></i><b data-i18n="s1">Data</b><span data-i18n="s1t"></span></div>
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><path d="M11 3l1.9 4.9L17.8 9.8l-4.9 1.9L11 16.6l-1.9-4.9L4.2 9.8l4.9-1.9z"/><path d="M18.5 14.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg></i><b data-i18n="s2">Cleaning</b><span data-i18n="s2t"></span></div>
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12.5l8.5 4.5 8.5-4.5"/><path d="M3.5 16.5l8.5 4.5 8.5-4.5"/></svg></i><b data-i18n="s3">Augmentation</b><span data-i18n="s3t"></span></div>
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><path d="M4 19.5v-8M8 19.5V5M12 19.5v-10M16 19.5V8M20 19.5v-5"/></svg></i><b data-i18n="s4">Features</b><span data-i18n="s4t"></span></div>
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.6 7.4l3.7 3.2M6.6 16.6l3.7-3.2M13.7 10.6l3.7-3.2M13.7 13.4l3.7 3.2"/></svg></i><b data-i18n="s5">Model</b><span data-i18n="s5t"></span></div>
+      <div class="step"><i class="sico"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.9c0 4.4-3.2 8-7.5 9.3-4.3-1.3-7.5-4.9-7.5-9.3V5.8z"/><path d="M8.6 12.2l2.4 2.4 4.4-4.6"/></svg></i><b data-i18n="s6">Decision</b><span data-i18n="s6t"></span></div>
+    </div>
+  </div></div>
+  <div class="panel"><div class="pbody">
+    <h2 class="sec" data-i18n="a_data">Dataset</h2>
+    <p class="sub" data-i18n="a_data_sub"></p>
+    <div class="stats" id="dstats">{% if meta %}
+      <div class="stat"><b>{{ "{:,}".format(meta.n_files) }}</b><span data-i18n="f_rec">recordings in our dataset</span></div>
+      <div class="stat"><b>{{ "{:,}".format(meta.trained_on_windows) }}</b><span data-i18n="f_win">2-second windows used in training</span></div>
+      <div class="stat"><b>{{ meta.folds }}</b><span data-i18n="f_folds">cross-validation folds</span></div>
+    {% else %}<span class="sub" data-i18n="no_data">No processed data yet.</span>{% endif %}</div>
+  </div></div>
+  <div class="panel"><div class="pbody">
+    <h2 class="sec" data-i18n="a_exp">Experiments</h2>
+    <p class="sub" data-i18n="a_exp_sub"></p>
+    <div class="scroll"><table class="tbl" id="exps"></table></div>
+  </div></div>
+  <div class="panel hidden" id="bd"><div class="pbody">
+    <h2 class="sec" data-i18n="a_bd">Where does the model work?</h2>
+    <p class="sub" data-i18n="a_bd_sub"></p>
+    <div class="legend"><span><i class="dot h"></i><span data-i18n="lg_h">Real voices judged correctly</span></span><span><i class="dot a"></i><span data-i18n="lg_a">Fakes detected</span></span></div>
+    <div class="langcards" id="bdLang"></div>
+    <div class="scroll"><table class="tbl" id="bdAtt"></table></div>
+  </div></div>
+  <div class="panel hidden" id="pbcard"><div class="pbody">
+    <h2 class="sec" data-i18n="a_pb">Playback detector</h2>
+    <p class="sub" data-i18n="a_pb_sub"></p>
+    <div class="scroll"><table class="tbl" id="pbtbl"></table></div>
+    <p class="small" id="pbnote"></p>
+  </div></div>
+  <div class="panel" id="figs"><div class="pbody" id="figsBody"></div></div>
+</section>
+
+<footer class="foot"><span>VoxCheck<b>.</b></span><span>Inha University in Tashkent · Artificial Intelligence · Fall 2026</span></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const SENTENCES = {{ sentences|tojson }};
+const MAX_REC_S = 30;
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ICON_MIC = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z"/><path d="M5 10a7 7 0 0 0 14 0M8 21h8M12 17v4"/></svg>';
+const ICON_STOP = '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+
+/* ================================================= i18n */
+const I18N = {
+ en: {
+  tagline: "Real voice or a machine?", no_model: "Model not loaded — run scripts/train.py",
+  tab_check: "Check a voice", tab_collect: "Collect data", tab_about: "How it works",
+  hero: "Is this voice <em>real?</em>",
+  hero_sub: "Record or upload 3–15 seconds of speech in Uzbek, English or Russian.",
+  p_input: "Audio", p_analysis: "Result",
+  lamp_idle: "standby", lamp_rec: "recording", lamp_loaded: "loaded", lamp_busy: "analyzing", lamp_done: "done",
+  src_mic: "Microphone", src_upload: "Upload", src_samples: "Samples",
+  rec_hint: "Press to record · max 30 s", drop_title: "Drop an audio file",
+  drop_sub: "or click · wav, mp3, ogg, m4a, webm, flac", clear: "clear",
+  analyze: "Analyze voice", analyzing: "Analyzing…",
+  st_start: "Record or upload audio.", st_ready: "Ready.",
+  st_short: "Too short: speak at least 2 s.", st_big: "File over 25 MB.",
+  st_notaudio: "Not an audio file.", st_timeout: "Timed out. Try a shorter clip.",
+  st_server: "Server is not running.", mic_blocked: "Microphone blocked. Allow it in the address bar (lock icon) and in the system privacy settings, then reload.", mic_none: "No microphone found.", mic_busy: "Microphone busy. Close Zoom, Discord or a call, then reload.", mic_noapi: "Open the link in Chrome or Safari, not inside Telegram / Instagram.",
+  rec_done: "Recorded {s} s", mic_rec_name: "Microphone recording ({s} s)", sample_name: "Sample: ",
+  hint_keys: "<kbd>R</kbd> record / stop · <kbd>Enter</kbd> analyze",
+  meter_human: "Human", meter_ai: "AI", ai_prob: "AI probability",
+  wait_title: "No audio yet", wait_sub: "Record, upload or pick a sample.",
+  stamp_ai: "Synthetic", stamp_human: "Human", stamp_unsure: "Uncertain",
+  v_ai: "Likely AI-generated.", v_human: "Likely a real person.",
+  v_played: "AI voice played from a device.",
+  v_unsure: "Unclear, leaning {x}.", x_ai: "AI", x_human: "human",
+  stamp_played: "Synthetic", stamp_live: "Live", v_live: "Live voice.",
+  x_played: "AI from a device", stamp_rec: "Recording", v_rec: "Real person, played from a device.", x_live: "live voice",
+  mic_note: "<b>Microphone:</b> AI only if played from a device ({p}%) and the voice sounds AI ({v}%).",
+  conf: "Confidence: {c}", c_high: "high", c_medium: "medium", c_low: "low", dur: "{s} s", lat: "{ms} ms",
+  bar_ai: "AI", bar_human: "Human", bar_pb: "Playback",
+  pbwarn: "<b>Played from a device</b>, not spoken live.",
+  pbweak: "<b>Maybe played from a device</b> (weak signal).",
+  tl_title: "AI over time", tl_sub: "bar = 2 s",
+  unsure_note: "Unsure. Try 5–15 s of clear speech.",
+  fb_q: "Wrong?", fb_ai: "It was AI", fb_human: "It was a human",
+  fb_saved: "Thanks, saved ({l}).", fb_sending: "Sending…", fb_consent: "Tick the consent box first.",
+  disclaimer: "A probability, not proof.",
+  c_title: "Grow the dataset",
+  c_sub: "Read the sentence aloud, listen back, then save. Use one name per person. For AI examples, play a TTS voice from a phone and record it here with the label ai.",
+  c_next: "↻ another sentence", c_rec: "Press to record", c_speaker: "Speaker name, e.g. aziz",
+  c_lab_h: "Label: human", c_lab_ai: "Label: ai (played from a device)", c_save: "Save recording",
+  c_too_short: "Too short.", c_listen: "Listen back, then save.", c_saved: "Saved {f} — {n} recordings from this speaker.",
+  c_say: "Say anything for 5 seconds.",
+  k_hf: "human recordings", k_af: "AI recordings",
+  a_pipe: "Pipeline", a_pipe_sub: "Reused parts are listed in the README.",
+  s1: "Data", s1t: "Human: Uzbek, English and Russian speech. AI: TTS voices, voice cloning, voice changers.",
+  s2: "Cleaning", s2t: "16 kHz mono, silence removed, same loudness.",
+  s3: "Augmentation", s3t: "Extra copies through phone and laptop speakers, with echo and noise, for human and AI alike.",
+  s4: "Features", s4t: "2 s pieces → spectrograms and speech features.",
+  s5: "Model", s5t: "Our 2 CNNs + our classifiers on 3 pretrained speech models, combined. Best of 23 experiments.",
+  s6: "Decision", s6t: "File: average AI score. Microphone: AI only if played from a device and the voice sounds AI.",
+  a_data: "Dataset", no_data: "No processed data yet.", a_data_sub: "Used to train the current model.",
+  k_hm: "human minutes", k_am: "AI minutes",
+  a_exp: "Experiments", a_exp_sub: "EER = error rate, lower is better.",
+  a_bd: "Where does the model work?", a_bd_sub: "By type of fake and by language.",
+  a_pb: "Playback detector", a_pb_sub: "Second model: a live voice or sound played from a device?",
+  pb_on: "Used for microphone recordings.", pb_off: "Not used yet: not accurate enough.",
+  pb_counts: "{r} real replays, {l} live recordings.",
+  pb_acc: "Accuracy", pb_live: "Live accepted", pb_caught: "Played caught", a_roc: "ROC curves (out-of-fold)", a_prep: "Preprocessing: before → after",
+ },
+ uz: {
+  tagline: "Haqiqiy ovozmi yoki mashina?", no_model: "Model yuklanmagan — scripts/train.py ni ishga tushiring",
+  tab_check: "Ovozni tekshirish", tab_collect: "Ma'lumot yig'ish", tab_about: "Qanday ishlaydi",
+  hero: "Bu ovoz <em>haqiqiymi?</em>",
+  hero_sub: "O'zbek, ingliz yoki rus tilida 3–15 soniyalik nutqni yozib oling yoki yuklang.",
+  p_input: "Audio", p_analysis: "Natija",
+  lamp_idle: "kutish", lamp_rec: "yozilmoqda", lamp_loaded: "yuklandi", lamp_busy: "tahlil", lamp_done: "tayyor",
+  src_mic: "Mikrofon", src_upload: "Yuklash", src_samples: "Namunalar",
+  rec_hint: "Yozish uchun bosing · maks. 30 s", drop_title: "Audio faylni shu yerga tashlang",
+  drop_sub: "yoki bosing · wav, mp3, ogg, m4a, webm, flac", clear: "tozalash",
+  analyze: "Tahlil qilish", analyzing: "Tahlil qilinmoqda…",
+  st_start: "Ovoz yozing yoki fayl yuklang.", st_ready: "Tayyor.",
+  st_short: "Juda qisqa: kamida 2 s gapiring.", st_big: "Fayl 25 MB dan katta.",
+  st_notaudio: "Bu audio fayl emas.", st_timeout: "Vaqt tugadi. Qisqaroq yozuv bilan urinib ko'ring.",
+  st_server: "Server ishlamayapti.", mic_blocked: "Mikrofon bloklangan. Manzil satridagi qulf belgisi va tizimning maxfiylik sozlamalarida ruxsat bering, so'ng yangilang.", mic_none: "Mikrofon topilmadi.", mic_busy: "Mikrofon band. Zoom, Discord yoki qo'ng'iroqni yoping, so'ng yangilang.", mic_noapi: "Havolani Telegram / Instagram ichida emas, Chrome yoki Safari'da oching.",
+  rec_done: "{s} s yozildi", mic_rec_name: "Mikrofon yozuvi ({s} s)", sample_name: "Namuna: ",
+  hint_keys: "<kbd>R</kbd> yozish / to'xtatish · <kbd>Enter</kbd> tahlil",
+  meter_human: "Inson", meter_ai: "SI", ai_prob: "SI ehtimoli",
+  wait_title: "Hali audio yo'q", wait_sub: "Ovoz yozing, fayl yuklang yoki namuna tanlang.",
+  stamp_ai: "Sun'iy", stamp_human: "Inson", stamp_unsure: "Noaniq",
+  v_ai: "Ehtimol, SI ovozi.", v_human: "Ehtimol, haqiqiy odam.",
+  v_played: "Qurilmadan ijro etilgan SI ovozi.",
+  v_unsure: "Noaniq, {x} tomonga moyil.", x_ai: "SI", x_human: "inson",
+  stamp_played: "Sun'iy", stamp_live: "Jonli", v_live: "Jonli ovoz.",
+  x_played: "qurilmadan SI", stamp_rec: "Yozuv", v_rec: "Haqiqiy odam, qurilmadan ijro etilgan.", x_live: "jonli ovoz",
+  mic_note: "<b>Mikrofon:</b> qurilmadan ijro etilsa ({p}%) va ovoz SI ga o'xshasa ({v}%), SI deyiladi.",
+  conf: "Ishonch: {c}", c_high: "yuqori", c_medium: "o'rtacha", c_low: "past", dur: "{s} s", lat: "{ms} ms",
+  bar_ai: "SI", bar_human: "Inson", bar_pb: "Qurilma",
+  pbwarn: "<b>Qurilmadan ijro etilgan</b>, jonli emas.",
+  pbweak: "<b>Ehtimol qurilmadan ijro etilgan</b> (kuchsiz belgi).",
+  tl_title: "Vaqt bo'yicha SI", tl_sub: "ustun = 2 s",
+  unsure_note: "Noaniq. 5–15 s aniq nutq bilan urinib ko'ring.",
+  fb_q: "Noto'g'rimi?", fb_ai: "Bu SI edi", fb_human: "Bu odam edi",
+  fb_saved: "Rahmat, saqlandi ({l}).", fb_sending: "Yuborilmoqda…", fb_consent: "Avval rozilik belgisini qo'ying.",
+  disclaimer: "Bu ehtimollik, isbot emas.",
+  c_title: "Ma'lumotlar to'plamini kengaytiring",
+  c_sub: "Gapni ovoz chiqarib o'qing, tinglab ko'ring va saqlang. Har bir odam uchun bitta ism. SI namunalari uchun TTS ovozini telefondan ijro eting va bu yerda ai belgisi bilan yozib oling.",
+  c_next: "↻ boshqa gap", c_rec: "Yozish uchun bosing", c_speaker: "Ism, masalan: aziz",
+  c_lab_h: "Belgi: inson", c_lab_ai: "Belgi: ai (qurilmadan ijro)", c_save: "Yozuvni saqlash",
+  c_too_short: "Juda qisqa.", c_listen: "Tinglab ko'ring, so'ng saqlang.", c_saved: "{f} saqlandi — bu odamdan {n} ta yozuv.",
+  c_say: "5 soniya davomida istalgan narsani ayting.",
+  k_hf: "inson yozuvlari", k_af: "SI yozuvlari",
+  a_pipe: "Jarayon", a_pipe_sub: "Qayta ishlatilgan qismlar README da ko'rsatilgan.",
+  s1: "Ma'lumotlar", s1t: "Inson: o'zbek, ingliz va rus nutqi. SI: TTS ovozlari, ovoz klonlash, ovoz o'zgartirgichlar.",
+  s2: "Tozalash", s2t: "16 kHz mono, sukunat olib tashlanadi, ovoz balandligi tenglanadi.",
+  s3: "Augmentatsiya", s3t: "Telefon va noutbuk karnayidan ijro, aks-sado va shovqinli nusxalar, inson va SI uchun bir xil.",
+  s4: "Belgilar", s4t: "2 s bo'laklar → spektrogrammalar va nutq belgilari.",
+  s5: "Model", s5t: "2 ta o'z CNN imiz + 3 ta tayyor nutq modeli ustidagi klassifikatorlarimiz, birlashtirilgan. 23 ta tajribaning eng yaxshisi.",
+  s6: "Qaror", s6t: "Fayl: o'rtacha SI bahosi. Mikrofon: qurilmadan ijro etilsa va ovoz SI ga o'xshasa, SI.",
+  a_data: "Ma'lumotlar", no_data: "Hali qayta ishlangan ma'lumot yo'q.", a_data_sub: "Joriy modelni o'qitishda ishlatilgan.",
+  k_hm: "inson daqiqalari", k_am: "SI daqiqalari",
+  a_exp: "Tajribalar", a_exp_sub: "EER = xatolik darajasi, past bo'lsa yaxshi.",
+  a_bd: "Model qayerda yaxshi ishlaydi?", a_bd_sub: "Soxtalik turi va til bo'yicha.",
+  a_pb: "Qurilma detektori", a_pb_sub: "Ikkinchi model: jonli ovozmi yoki qurilmadan ijromi?",
+  pb_on: "Mikrofon yozuvlari uchun ishlatiladi.", pb_off: "Hali ishlatilmaydi: aniqligi yetarli emas.",
+  pb_counts: "{r} ta haqiqiy qayta ijro, {l} ta jonli yozuv.",
+  pb_acc: "Aniqlik", pb_live: "Jonli qabul", pb_caught: "Ijro aniqlandi", a_roc: "ROC egri chiziqlari", a_prep: "Qayta ishlash: oldin → keyin",
+ },
+ ru: {
+  tagline: "Живой голос или машина?", no_model: "Модель не загружена — запустите scripts/train.py",
+  tab_check: "Проверить голос", tab_collect: "Сбор данных", tab_about: "Как это работает",
+  hero: "Это настоящий <em>голос?</em>",
+  hero_sub: "Запишите или загрузите 3–15 секунд речи на узбекском, английском или русском.",
+  p_input: "Аудио", p_analysis: "Результат",
+  lamp_idle: "ожидание", lamp_rec: "запись", lamp_loaded: "загружено", lamp_busy: "анализ", lamp_done: "готово",
+  src_mic: "Микрофон", src_upload: "Файл", src_samples: "Примеры",
+  rec_hint: "Нажмите для записи · макс. 30 с", drop_title: "Перетащите аудиофайл",
+  drop_sub: "или нажмите · wav, mp3, ogg, m4a, webm, flac", clear: "очистить",
+  analyze: "Анализировать", analyzing: "Анализ…",
+  st_start: "Запишите или загрузите аудио.", st_ready: "Готово.",
+  st_short: "Слишком коротко: говорите хотя бы 2 с.", st_big: "Файл больше 25 МБ.",
+  st_notaudio: "Это не аудиофайл.", st_timeout: "Время вышло. Попробуйте запись короче.",
+  st_server: "Сервер не запущен.", mic_blocked: "Микрофон заблокирован. Разрешите его (замок в адресной строке и настройки конфиденциальности системы), затем обновите страницу.", mic_none: "Микрофон не найден.", mic_busy: "Микрофон занят. Закройте Zoom, Discord или звонок и обновите страницу.", mic_noapi: "Откройте ссылку в Chrome или Safari, а не внутри Telegram / Instagram.",
+  rec_done: "Записано {s} с", mic_rec_name: "Запись с микрофона ({s} с)", sample_name: "Пример: ",
+  hint_keys: "<kbd>R</kbd> запись / стоп · <kbd>Enter</kbd> анализ",
+  meter_human: "Человек", meter_ai: "ИИ", ai_prob: "Вероятность ИИ",
+  wait_title: "Аудио пока нет", wait_sub: "Запишите, загрузите или выберите пример.",
+  stamp_ai: "Синтез", stamp_human: "Человек", stamp_unsure: "Неясно",
+  v_ai: "Скорее всего, ИИ.", v_human: "Скорее всего, человек.",
+  v_played: "Голос ИИ с устройства.",
+  v_unsure: "Неясно, скорее {x}.", x_ai: "ИИ", x_human: "человек",
+  stamp_played: "Синтез", stamp_live: "Вживую", v_live: "Живой голос.",
+  x_played: "ИИ с устройства", stamp_rec: "Запись", v_rec: "Реальный человек, но с устройства.", x_live: "живой голос",
+  mic_note: "<b>Микрофон:</b> «ИИ», только если звук с устройства ({p}%) и голос похож на ИИ ({v}%).",
+  conf: "Уверенность: {c}", c_high: "высокая", c_medium: "средняя", c_low: "низкая", dur: "{s} с", lat: "{ms} мс",
+  bar_ai: "ИИ", bar_human: "Человек", bar_pb: "С устройства",
+  pbwarn: "<b>Воспроизведено с устройства</b>, а не вживую.",
+  pbweak: "<b>Возможно, с устройства</b> (слабый признак).",
+  tl_title: "ИИ во времени", tl_sub: "столбец = 2 с",
+  unsure_note: "Модель не уверена. Нужно 5–15 с чистой речи.",
+  fb_q: "Ошибка?", fb_ai: "Это был ИИ", fb_human: "Это был человек",
+  fb_saved: "Спасибо, сохранено ({l}).", fb_sending: "Отправка…", fb_consent: "Сначала отметьте согласие.",
+  disclaimer: "Это вероятность, а не доказательство.",
+  c_title: "Пополните датасет",
+  c_sub: "Прочитайте предложение вслух, прослушайте и сохраните. Одно имя на человека. Для примеров ИИ воспроизведите TTS-голос с телефона и запишите здесь с меткой ai.",
+  c_next: "↻ другое предложение", c_rec: "Нажмите для записи", c_speaker: "Имя, например: aziz",
+  c_lab_h: "Метка: человек", c_lab_ai: "Метка: ai (с устройства)", c_save: "Сохранить запись",
+  c_too_short: "Слишком коротко.", c_listen: "Прослушайте и сохраните.", c_saved: "Сохранено {f} — записей этого человека: {n}.",
+  c_say: "Скажите что угодно в течение 5 секунд.",
+  k_hf: "записей людей", k_af: "записей ИИ",
+  a_pipe: "Конвейер", a_pipe_sub: "Заимствованные части перечислены в README.",
+  s1: "Данные", s1t: "Человек: речь на узбекском, английском и русском. ИИ: синтез речи, клонирование голоса, изменители голоса.",
+  s2: "Очистка", s2t: "16 кГц моно, без тишины, одинаковая громкость.",
+  s3: "Аугментация", s3t: "Копии через динамик телефона и ноутбука, с эхом и шумом, для людей и ИИ одинаково.",
+  s4: "Признаки", s4t: "Куски по 2 с → спектрограммы и речевые признаки.",
+  s5: "Модель", s5t: "2 наши CNN + наши классификаторы на 3 готовых речевых моделях, вместе. Лучший из 23 экспериментов.",
+  s6: "Решение", s6t: "Файл: средняя оценка ИИ. Микрофон: ИИ, только если звук с устройства и голос похож на ИИ.",
+  a_data: "Датасет", no_data: "Обработанных данных пока нет.", a_data_sub: "На них обучена текущая модель.",
+  k_hm: "минуты людей", k_am: "минуты ИИ",
+  a_exp: "Эксперименты", a_exp_sub: "EER — доля ошибок, чем ниже, тем лучше.",
+  a_bd: "Где модель работает?", a_bd_sub: "По типу подделки и языку.",
+  a_pb: "Детектор воспроизведения", a_pb_sub: "Вторая модель: живой голос или звук с устройства?",
+  pb_on: "Используется для записей с микрофона.", pb_off: "Пока не используется: недостаточно точен.",
+  pb_counts: "Реальных воспроизведений: {r}, живых записей: {l}.",
+  pb_acc: "Точность", pb_live: "Живой принят", pb_caught: "Воспр. пойман", a_roc: "ROC-кривые (вне фолда)", a_prep: "Предобработка: до → после",
+ },
+};
+
+const I18N_EXTRA = {
+ en: {f_rec: "recordings", f_eer: "error rate (EER)", f_exp: "experiments",
+      f_win: "2-second windows used in training", f_folds: "cross-validation folds",
+      more: "Detailed analysis below", d_title: "Detailed analysis",
+      c_rec_h: "Record a sentence", c_sub: "Read the sentence aloud, listen back, then save. Use the same name every time.", c_read: "Read this aloud", c_next: "Another sentence", c_name: "Your name", c_speaker: "e.g. aziz", c_kind: "This recording is", c_k_h: "Real voice", c_k_ai: "AI or altered", c_k_hint: "AI or altered means text-to-speech, a cloned voice or a voice changer, recorded in any way.",
+      a_hero: "From voice to <em>verdict.</em>",
+      c_hero_sub: "Your voice makes the model better. Every recording is saved only with your consent.",
+      a_hero_sub: "How the data was built, which models we compared and how well the final one works.",
+      wait_title: "No audio yet", wait_sub: "Record, upload or pick a sample to begin.",
+      g1: "AI probability", g1t: "Above 50% means AI.", g2: "Timeline", g2t: "A score per 2 seconds.", g3: "Speaker check", g3t: "Played from a phone?",
+      m_conf: "Confidence", m_len: "Clip length", m_time: "Analysis time", dur: "{s} s", lat: "{s} s",
+      bar_ai: "Voice sounds AI", bar_ai_d: "How synthetic the voice sounds to our five models.",
+      bar_pb: "Played through a speaker", bar_pb_d: "How likely the sound came out of a phone or laptop speaker, not a live voice.",
+      tl_title: "AI score over time", tl_sub: "each segment = 2 seconds", tl_ai: "sounds AI", tl_hu: "sounds human", tl_str: "stronger colour = more certain",
+      i_voice: "Five models score every 2-second slice of the audio. This number is their weighted average over the whole clip; above 50% the voice sounds AI-generated.",
+      i_voice_own: "Our 2 CNNs", i_voice_re: "3 pretrained encoders + our heads",
+      i_pb: "A separate model we trained on real recordings of voices played from phones and laptops. For microphone recordings the answer is AI only when both checks agree:",
+      i_pb_q1: "From a speaker?", i_pb_q2: "Sounds AI?", i_pb_note: "For uploaded files it is shown for information only.",
+      i_tl: "The clip is cut into 2-second slices that overlap by 1 second, and each slice gets its own score. A few orange slices in a green clip can point to a short edited part.",
+      i_conf: "How far the score is from the 50% line. Near 50% the model is unsure; near 0% or 100% it is sure.",
+      col_app: "Approach", col_acc: "Accuracy", col_eer: "Error rate", col_type: "Type of audio", col_n: "Recordings", col_ok: "Correct", col_model: "Model",
+      lg_h: "Real voices judged correctly", lg_a: "Fakes detected", lang_en: "English", lang_ru: "Russian", lang_uz: "Uzbek", lang_team: "Our microphone",
+      gate_title: "Enter the team access code", gate_sub: "You got it together with this link.", gate_btn: "Continue",
+      c_code: "Team access code", c_consent: "I agree that my recordings are stored and used to train and test VoxCheck (IUT project, not published).",
+      err_code: "Wrong access code. Ask the project owner.", err_consent: "Tick the consent box first.",
+      err_decode: "Can't read this file. Use wav, mp3, ogg, m4a or webm.",
+      err_speech: "Too little speech: need at least 2 s.", err_novoice: "No voice found.", err_empty: "Empty recording. Check the microphone.",
+      err_big: "File too large (max 25 MB).", err_generic: "Server error. Try again.",
+      srv_bad: "Server can't analyse audio: {e}. Restart: python app.py",
+      srv_down: "Server not running. Start: python app.py"},
+ uz: {f_rec: "yozuvlar", f_eer: "xatolik (EER)", f_exp: "tajribalar",
+      f_win: "o'qitishdagi 2 soniyalik bo'laklar", f_folds: "kross-validatsiya bo'laklari",
+      more: "Batafsil tahlil pastda", d_title: "Batafsil tahlil",
+      c_rec_h: "Gapni yozib oling", c_sub: "Gapni ovoz chiqarib o'qing, tinglang va saqlang. Har safar bir xil ismdan foydalaning.", c_read: "Buni ovoz chiqarib o'qing", c_next: "Boshqa gap", c_name: "Ismingiz", c_speaker: "masalan: aziz", c_kind: "Bu yozuv", c_k_h: "Haqiqiy ovoz", c_k_ai: "Sun'iy ovoz", c_k_hint: "Sun'iy ovoz: matndan nutq (TTS), klonlangan ovoz yoki ovoz o'zgartirgich, istalgan usulda yozilgan.",
+      a_hero: "Ovozdan <em>xulosagacha.</em>",
+      c_hero_sub: "Ovozingiz modelni yaxshilaydi. Har bir yozuv faqat roziligingiz bilan saqlanadi.",
+      a_hero_sub: "Ma'lumotlar qanday yig'ilgani, qaysi modellar taqqoslangani va yakuniy model qanchalik yaxshi ishlashi.",
+      wait_title: "Hali audio yo'q", wait_sub: "Boshlash uchun ovoz yozing, fayl yuklang yoki namuna tanlang.",
+      g1: "SI ehtimoli", g1t: "50% dan yuqori — SI.", g2: "Vaqt chizig'i", g2t: "Har 2 soniyaga baho.", g3: "Karnay tekshiruvi", g3t: "Telefondan ijromi?",
+      m_conf: "Ishonch", m_len: "Yozuv uzunligi", m_time: "Tahlil vaqti", dur: "{s} s", lat: "{s} s",
+      bar_ai: "Ovoz SI ga o'xshaydi", bar_ai_d: "Beshta modelimizga ovoz qanchalik sun'iy eshitiladi.",
+      bar_pb: "Karnay orqali ijro", bar_pb_d: "Ovoz jonli emas, telefon yoki noutbuk karnayidan chiqqan bo'lish ehtimoli.",
+      tl_title: "Vaqt bo'yicha SI bahosi", tl_sub: "har bir bo'lak = 2 soniya", tl_ai: "SI ga o'xshaydi", tl_hu: "insonga o'xshaydi", tl_str: "rang qanchalik to'q — shunchalik ishonchli",
+      i_voice: "Beshta model audioning har 2 soniyalik bo'lagini baholaydi. Bu raqam — butun yozuv bo'yicha ularning vaznli o'rtachasi; 50% dan yuqori bo'lsa, ovoz SI yaratganga o'xshaydi.",
+      i_voice_own: "2 ta o'z CNN imiz", i_voice_re: "3 ta tayyor enkoder + bizning klassifikatorlar",
+      i_pb: "Telefon va noutbukdan ijro etilgan ovozlarning haqiqiy yozuvlarida biz o'qitgan alohida model. Mikrofon yozuvlarida ikkala tekshiruv rozi bo'lsagina javob SI bo'ladi:",
+      i_pb_q1: "Karnaydanmi?", i_pb_q2: "SI ga o'xshaydimi?", i_pb_note: "Yuklangan fayllar uchun faqat ma'lumot sifatida ko'rsatiladi.",
+      i_tl: "Yozuv 1 soniya ustma-ust tushadigan 2 soniyalik bo'laklarga bo'linadi va har biri alohida baholanadi. Yashil yozuvdagi bir nechta to'q sariq bo'lak qisqa tahrirlangan qismni ko'rsatishi mumkin.",
+      i_conf: "Baho 50% chizig'idan qanchalik uzoq. 50% atrofida model ishonchsiz, 0% yoki 100% ga yaqin bo'lsa — ishonchli.",
+      col_app: "Yondashuv", col_acc: "Aniqlik", col_eer: "Xatolik", col_type: "Audio turi", col_n: "Yozuvlar", col_ok: "To'g'ri", col_model: "Model",
+      lg_h: "Haqiqiy ovozlar to'g'ri baholandi", lg_a: "Soxta ovozlar aniqlandi", lang_en: "Ingliz", lang_ru: "Rus", lang_uz: "O'zbek", lang_team: "Bizning mikrofon",
+      gate_title: "Jamoa kirish kodini kiriting", gate_sub: "Kod sizga havola bilan birga yuborilgan.", gate_btn: "Davom etish",
+      c_code: "Jamoa kirish kodi", c_consent: "Yozuvlarim VoxCheck'ni o'qitish va sinash uchun saqlanishi va ishlatilishiga roziman (IUT loyihasi, e'lon qilinmaydi).",
+      err_code: "Kirish kodi noto'g'ri. Loyiha egasidan so'rang.", err_consent: "Avval rozilik belgisini qo'ying.",
+      err_decode: "Faylni o'qib bo'lmadi. wav, mp3, ogg, m4a yoki webm yuklang.",
+      err_speech: "Nutq kam: kamida 2 s kerak.", err_novoice: "Ovoz topilmadi.", err_empty: "Yozuv bo'sh. Mikrofonni tekshiring.",
+      err_big: "Fayl juda katta (maks. 25 MB).", err_generic: "Server xatosi. Qayta urinib ko'ring.",
+      srv_bad: "Server audioni tahlil qila olmayapti: {e}. Qayta ishga tushiring: python app.py",
+      srv_down: "Server ishlamayapti. Ishga tushiring: python app.py"},
+ ru: {f_rec: "записей", f_eer: "доля ошибок (EER)", f_exp: "экспериментов",
+      f_win: "2-секундных окон в обучении", f_folds: "фолдов кросс-валидации",
+      more: "Подробный анализ ниже", d_title: "Подробный анализ",
+      c_rec_h: "Запишите предложение", c_sub: "Прочитайте предложение вслух, прослушайте и сохраните. Каждый раз используйте одно и то же имя.", c_read: "Прочитайте вслух", c_next: "Другое предложение", c_name: "Ваше имя", c_speaker: "например: aziz", c_kind: "Что записано", c_k_h: "Живой голос", c_k_ai: "Искусственный", c_k_hint: "Искусственный: синтез речи, клонированный голос или изменитель голоса, записанный любым способом.",
+      a_hero: "От голоса к <em>вердикту.</em>",
+      c_hero_sub: "Ваш голос делает модель лучше. Каждая запись сохраняется только с вашего согласия.",
+      a_hero_sub: "Как собраны данные, какие модели мы сравнили и насколько хорошо работает итоговая.",
+      wait_title: "Аудио пока нет", wait_sub: "Запишите, загрузите или выберите пример, чтобы начать.",
+      g1: "Вероятность ИИ", g1t: "Выше 50% — ИИ.", g2: "Шкала времени", g2t: "Оценка каждые 2 с.", g3: "Проверка динамика", g3t: "Звук с телефона?",
+      m_conf: "Уверенность", m_len: "Длина записи", m_time: "Время анализа", dur: "{s} с", lat: "{s} с",
+      bar_ai: "Голос похож на ИИ", bar_ai_d: "Насколько синтетическим голос кажется нашим пяти моделям.",
+      bar_pb: "Звук из динамика", bar_pb_d: "Вероятность, что звук шёл из динамика телефона или ноутбука, а не от живого голоса.",
+      tl_title: "Оценка ИИ во времени", tl_sub: "каждый сегмент = 2 секунды", tl_ai: "похоже на ИИ", tl_hu: "похоже на человека", tl_str: "чем ярче цвет, тем увереннее",
+      i_voice: "Пять моделей оценивают каждый 2-секундный фрагмент записи. Это число — их взвешенное среднее по всей записи; выше 50% голос похож на сгенерированный ИИ.",
+      i_voice_own: "2 наши CNN", i_voice_re: "3 готовых энкодера + наши классификаторы",
+      i_pb: "Отдельная модель, которую мы обучили на реальных записях голосов из динамиков телефонов и ноутбуков. Для записей с микрофона ответ «ИИ», только если согласны обе проверки:",
+      i_pb_q1: "Из динамика?", i_pb_q2: "Похоже на ИИ?", i_pb_note: "Для загруженных файлов показывается только для информации.",
+      i_tl: "Запись делится на 2-секундные фрагменты с перекрытием в 1 секунду, и каждый получает свою оценку. Несколько оранжевых фрагментов в зелёной записи могут указывать на короткий изменённый участок.",
+      i_conf: "Насколько оценка далека от линии 50%. Около 50% модель не уверена, около 0% или 100% — уверена.",
+      col_app: "Подход", col_acc: "Точность", col_eer: "Доля ошибок", col_type: "Тип аудио", col_n: "Записей", col_ok: "Верно", col_model: "Модель",
+      lg_h: "Живые голоса распознаны верно", lg_a: "Подделки обнаружены", lang_en: "Английский", lang_ru: "Русский", lang_uz: "Узбекский", lang_team: "Наш микрофон",
+      gate_title: "Введите код доступа команды", gate_sub: "Код прислали вместе с этой ссылкой.", gate_btn: "Продолжить",
+      c_code: "Код доступа команды", c_consent: "Я согласен(на), что мои записи хранятся и используются для обучения и проверки VoxCheck (проект IUT, не публикуются).",
+      err_code: "Неверный код доступа. Спросите у владельца проекта.", err_consent: "Сначала отметьте согласие.",
+      err_decode: "Не удалось прочитать файл. Подойдут wav, mp3, ogg, m4a, webm.",
+      err_speech: "Мало речи: нужно хотя бы 2 с.", err_novoice: "Голос не найден.", err_empty: "Запись пустая. Проверьте микрофон.",
+      err_big: "Файл слишком большой (макс. 25 МБ).", err_generic: "Ошибка на сервере. Попробуйте ещё раз.",
+      srv_bad: "Сервер не может анализировать аудио: {e}. Перезапустите: python app.py",
+      srv_down: "Сервер не запущен. Запустите: python app.py"},
+};
+for (const l in I18N_EXTRA) Object.assign(I18N[l], I18N_EXTRA[l]);
+function serverError(msg) {        // backend messages (English) -> translated keys
+  const m = String(msg || "");
+  if (/could not read|could not process/i.test(m)) return "err_decode";
+  if (/not enough speech/i.test(m)) return "err_speech";
+  if (/no voice/i.test(m)) return "err_novoice";
+  if (/empty|no audio/i.test(m)) return "err_empty";
+  if (/too large/i.test(m)) return "err_big";
+  if (/model not loaded/i.test(m)) return "no_model";
+  return null;
+}
+let LANG = "en";
+try { const l = localStorage.getItem("vox_lang"); if (I18N[l]) LANG = l; } catch (e) {}
+const t = (k, v = {}) => (I18N[LANG][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll(".langsw button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+  View.render();
+}
+document.querySelectorAll(".langsw button").forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang;
+  try { localStorage.setItem("vox_lang", LANG); } catch (e) {}
+  applyLang();
+  if (!$("tab-about").classList.contains("hidden")) loadAbout();
+  if (!$("tab-collect").classList.contains("hidden")) loadStats();
+});
+
+/* Everything language-dependent that JS writes is kept as {key, vars} and re-rendered on language change. */
+const View = {
+  status: {k: "st_start"}, statusErr: false, fname: null, timer: null, result: null, lampIn: "lamp_idle", lampOut: "lamp_idle",
+  render() {
+    $("status").textContent = this.status ? (this.status.raw ?? t(this.status.k, this.status.v)) : "";
+    $("status").classList.toggle("err", this.statusErr);
+    if (this.fname) $("fname").textContent = (this.fname.raw ?? t(this.fname.k, this.fname.v)) + (this.fname.suffix || "") + (this.fname.size ? ` · ${this.fname.size}` : "");
+    if (this.timer && Rec.state === "idle") $("timer").textContent = t(this.timer.k, this.timer.v);
+    setLamp("lampIn", this.lampIn); setLamp("lampOut", this.lampOut);
+    if (this.result) paintVerdict(this.result);
+    if (!busy) $("analyze").textContent = t("analyze");
+    if (typeof paintBanner === "function") paintBanner();
+  }
+};
+function setLamp(id, k) {
+  const el = $(id), s = t(k); el.textContent = s.charAt(0).toUpperCase() + s.slice(1);
+  el.className = "lamp" + (k === "lamp_rec" ? " rec" : k === "lamp_busy" ? " busy" : (k === "lamp_done" || k === "lamp_loaded") ? " ok" : "");
+}
+function setStatus(k, err = false, v) { View.status = k === null ? null : (typeof k === "object" ? k : {k, v}); View.statusErr = err; View.render(); }
+
+/* ================================================= theme */
+try { const th = localStorage.getItem("vox_theme"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+$("theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme === "dark";     // paper (light) is the default look
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("vox_theme", document.documentElement.dataset.theme); } catch (e) {}
+  if (current) drawFileWave(current, $("wave"));
+};
+
+/* ================================================= tabs + input source */
+document.querySelectorAll(".tab").forEach(tb => tb.onclick = () => {
+  if (Rec.state !== "idle") Rec.stop();
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === tb));
+  ["check", "collect", "about"].forEach(n => $("tab-" + n).classList.toggle("hidden", tb.dataset.tab !== n));
+  if (tb.dataset.tab === "collect") loadStats();
+  if (tb.dataset.tab === "about") loadAbout();
+});
+const PANES = {mic: "pane-mic", upload: "drop", samples: "pane-samples"};
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  if (Rec.state !== "idle" && b.dataset.src !== "mic") Rec.stop();
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  Object.entries(PANES).forEach(([k, id]) => $(id) && $(id).classList.toggle("hidden", k !== b.dataset.src));
+});
+
+/* ================================================= gauge */
+const setNeedle = p => { const g = $("gfill"); g.style.strokeDashoffset = String(100 - Math.max(0, Math.min(100, p))); g.style.opacity = p > 0.3 ? 1 : 0; };
+
+function led(el, pct, color) {
+  el.innerHTML = `<i style="background:${color}"></i>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.firstChild.style.width = pct + "%"; }));
+}
+
+/* ================================================= recorder (single state machine)
+   Records raw PCM from the microphone and saves it as a 16-bit WAV file in the browser.
+   No WebM/Opus codec in between: the server can always read it, even without ffmpeg.
+   (Falls back to MediaRecorder only if the Web Audio API is unavailable.) */
+function encodeWav(chunks, sr) {
+  const n = chunks.reduce((a, c) => a + c.length, 0);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44;
+  for (const c of chunks) for (let i = 0; i < c.length; i++, o += 2) {
+    const s = Math.max(-1, Math.min(1, c[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([buf], {type: "audio/wav"});
+}
+
+const Rec = {
+  state: "idle", stream: null, ctx: null, proc: null, src: null, an: null, pcm: [], mr: null, chunks: [],
+  t0: 0, timerId: null, raf: null, ui: null, onDone: null,
+  async start(ui, onDone) {
+    if (this.state !== "idle") return;
+    this.state = "starting"; this.ui = ui; this.onDone = onDone;
+    ui.btn.disabled = true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name: "NoApi"};
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia(
+          {audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1}});
+      } catch (e) {                     // some devices refuse these settings: try once more with plain audio
+        if (e.name === "NotAllowedError" || e.name === "SecurityError") throw e;
+        this.stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      }
+    } catch (e) {
+      this.state = "idle"; ui.btn.disabled = false;
+      // say the real reason: blocked / no microphone / busy / browser without microphone access
+      const why = {NotAllowedError: "mic_blocked", SecurityError: "mic_blocked", NotFoundError: "mic_none",
+                   NotReadableError: "mic_busy", AbortError: "mic_busy", NoApi: "mic_noapi"}[e.name] || "mic_busy";
+      ui.timer.textContent = t(why) + (e.name && e.name !== "NoApi" ? ` (${e.name})` : "");
+      return;
+    }
+    this.pcm = []; this.chunks = []; this.mr = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      if (this.ctx.state === "suspended") await this.ctx.resume();
+      this.src = this.ctx.createMediaStreamSource(this.stream);
+      this.an = this.ctx.createAnalyser(); this.an.fftSize = 2048;
+      this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
+      this.proc.onaudioprocess = e => { if (this.state === "recording") this.pcm.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      const mute = this.ctx.createGain(); mute.gain.value = 0;          // keep the node running without echoing the mic
+      this.src.connect(this.an); this.src.connect(this.proc); this.proc.connect(mute); mute.connect(this.ctx.destination);
+    } catch (e) {                                                        // very old browser: compressed fallback
+      if (this.ctx) { this.ctx.close().catch(() => {}); this.ctx = null; }
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+      this.mr = new MediaRecorder(this.stream, mime ? {mimeType: mime} : undefined);
+      this.mr.ondataavailable = ev => ev.data.size && this.chunks.push(ev.data);
+      this.mr.onstop = () => this._finish();
+      this.mr.start(250);
+    }
+    this.state = "recording"; this.t0 = performance.now();
+    ui.btn.disabled = false; ui.btn.classList.add("live"); ui.btn.innerHTML = ICON_STOP;
+    ui.timer.classList.add("live");
+    if (ui.lamp) setLamp(ui.lamp, "lamp_rec");
+    if (ui.lamp === "lampIn") View.lampIn = "lamp_rec";
+    this.timerId = setInterval(() => {
+      const s = (performance.now() - this.t0) / 1000;
+      ui.timer.textContent = `● ${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+      if (s >= MAX_REC_S) this.stop();
+    }, 100);
+    this._meter();
+  },
+  stop() {
+    if (this.state !== "recording") return;
+    this.state = "stopping";
+    clearInterval(this.timerId); this.timerId = null;
+    if (this.mr) { try { this.mr.stop(); } catch (e) { this._finish(); } }
+    else this._finish();
+  },
+  _finish() {
+    clearInterval(this.timerId); cancelAnimationFrame(this.raf);
+    const dur = (performance.now() - this.t0) / 1000;
+    let file = null;
+    if (this.mr) {
+      const type = this.mr.mimeType || "audio/webm";
+      const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+      const blob = new Blob(this.chunks, {type});
+      if (blob.size) file = new File([blob], `recording.${ext}`, {type});
+    } else if (this.pcm.length && this.ctx) {
+      file = new File([encodeWav(this.pcm, this.ctx.sampleRate)], "recording.wav", {type: "audio/wav"});
+    }
+    try { if (this.proc) this.proc.disconnect(); if (this.src) this.src.disconnect(); } catch (e) {}
+    if (this.ctx) { this.ctx.close().catch(() => {}); }
+    if (this.stream) this.stream.getTracks().forEach(tr => tr.stop());
+    const ui = this.ui, cb = this.onDone;
+    ui.btn.classList.remove("live"); ui.btn.innerHTML = ICON_MIC; ui.btn.disabled = false;
+    ui.timer.classList.remove("live");
+    ui.timer.textContent = t("rec_done", {s: dur.toFixed(1)});
+    if (ui.btn.id === "rec") View.timer = {k: "rec_done", v: {s: dur.toFixed(1)}};
+    if (ui.lamp) setLamp(ui.lamp, file ? "lamp_loaded" : "lamp_idle");
+    this.state = "idle"; this.stream = null; this.mr = null; this.ctx = null; this.proc = null; this.src = null; this.an = null; this.pcm = [];
+    if (file && cb) cb(file, dur);
+  },
+  _meter() {
+    if (this.ui.btn.id !== "rec" || !this.an) return;
+    const an = this.an, buf = new Float32Array(an.fftSize), cv = $("wave"), col = cssVar("--ai");
+    $("preview").classList.add("on");
+    const draw = () => {
+      if (this.state !== "recording") return;
+      an.getFloatTimeDomainData(buf);
+      const c = prepCanvas(cv), w = cv.width, h = cv.height;
+      c.strokeStyle = col; c.lineWidth = 2 * (window.devicePixelRatio || 1); c.beginPath();
+      for (let x = 0; x < w; x++) { const v = buf[Math.floor(x * buf.length / w)]; c.lineTo(x, h / 2 - v * h * 0.9); }
+      c.stroke();
+      this.raf = requestAnimationFrame(draw);
+    };
+    draw();
+  }
+};
+$("rec").innerHTML = ICON_MIC; $("rec2").innerHTML = ICON_MIC;
+
+/* ================================================= check tab */
+let current = null, currentIsMic = false, busy = false;
+
+function resetResult() {
+  View.result = null; setNeedle(0); $("gnum").textContent = "—"; $("gnum").style.color = "";
+  $("result").classList.remove("on"); $("details").classList.remove("on"); $("empty").classList.remove("hidden");
+  document.querySelector(".stage").classList.add("waiting");
+  View.lampOut = "lamp_idle";
+}
+function setAudio(file, label, fromMic = false) {
+  current = file; currentIsMic = fromMic;
+  $("preview").classList.add("on");
+  View.fname = {...label, size: `${(file.size / 1024).toFixed(0)} KB`};
+  $("player").src = URL.createObjectURL(file);
+  $("analyze").disabled = false;
+  View.lampIn = "lamp_loaded";
+  resetResult();
+  setStatus("st_ready");
+  drawFileWave(file, $("wave"));
+}
+$("rec").onclick = () => Rec.state === "recording" ? Rec.stop()
+  : Rec.start({btn: $("rec"), timer: $("timer"), lamp: "lampIn"}, (f, d) => {
+      if (d < 1.2) { setStatus("st_short", true); return; }
+      setAudio(f, {k: "mic_rec_name", v: {s: d.toFixed(1)}}, true);
+    });
+$("file").onchange = e => { const f = e.target.files[0]; if (f) pickFile(f); e.target.value = ""; };
+function pickFile(f) {
+  if (f.size > 25 * 1024 * 1024) return setStatus("st_big", true);
+  if (f.type && !f.type.startsWith("audio/") && !f.type.startsWith("video/")) return setStatus("st_notaudio", true);
+  setAudio(f, {raw: f.name});
+}
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) pickFile(f); });
+document.querySelectorAll(".sample").forEach(b => b.onclick = async () => {
+  const r = await fetch(b.dataset.src); const blob = await r.blob();
+  const name = b.dataset.src.split("/").pop();
+  setAudio(new File([blob], name, {type: blob.type || "audio/wav"}), {k: "sample_name", suffix: b.textContent.trim()});
+});
+$("clear").onclick = () => {
+  current = null; $("preview").classList.remove("on"); $("player").removeAttribute("src");
+  $("analyze").disabled = true; View.fname = null; View.lampIn = "lamp_idle"; resetResult(); setStatus("st_start");
+};
+
+$("analyze").onclick = async () => {
+  if (!current || busy) return;
+  busy = true; $("analyze").disabled = true;
+  $("analyze").innerHTML = `<span class="spinner"></span>${t("analyzing")}`;
+  setLamp("lampOut", "lamp_busy"); setStatus(null);
+  const fd = new FormData(); fd.append("audio", current, current.name); fd.append("code", $("accessCode").value.trim());
+  fd.append("source", currentIsMic ? "mic" : "file");      // microphone input is judged by the playback check
+  try {
+    const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 60000);
+    const r = await fetch("/analyze", {method: "POST", body: fd, signal: ctrl.signal});
+    clearTimeout(to);
+    let d; try { d = await r.json(); } catch { throw Object.assign(new Error("Could not process"), {server: true}); }
+    if (r.status === 403 && d.need === "code") { codeVerified = false; lock(true); }
+    if (!r.ok) throw Object.assign(new Error(d.need ? t("err_" + d.need) : (d.error || "Server error")), {server: true});
+    showResult(d);
+  } catch (e) {
+    View.lampOut = View.result ? "lamp_done" : "lamp_idle";
+    if (e.name === "AbortError") setStatus("st_timeout", true);
+    else if (e.message === "Failed to fetch") setStatus("st_server", true);
+    else { const k = serverError(e.message); setStatus(k ? {k} : (e.server ? {raw: e.message} : {k: "err_generic"}), true); }
+  } finally {
+    busy = false; $("analyze").disabled = !current; View.render();
+  }
+};
+
+const PB_STRONG = 70;
+function paintVerdict(d) {
+  // The server decides. Microphone input: the calibrated playback check ("decided_by": "playback").
+  // Uploaded file: the voice model; a high playback score is then shown as an extra warning.
+  const isAi = d.prediction !== "Human", unsure = d.confidence === "low", byPb = d.decided_by === "playback";
+  const pb = d.playback, played = !byPb && pb !== null && pb !== undefined && pb >= 50;
+  const strong = played && pb >= PB_STRONG, rec = byPb && d.played >= 50;
+  const kind = unsure || (rec && !isAi) ? "warn" : isAi ? "ai" : "human";
+  // Microphone: AI = played from a device AND sounds AI; a played human voice (e.g. a phone video) is a "recording".
+  const [sAi, sHu, vAi, vHu, xAi, xHu] = byPb ? ["stamp_played", rec ? "stamp_rec" : "stamp_live", "v_played", rec ? "v_rec" : "v_live", "x_played", rec ? "x_human" : "x_live"]
+                                               : ["stamp_ai", "stamp_human", "v_ai", "v_human", "x_ai", "x_human"];
+  $("stamp").className = "stamp " + kind;
+  $("stamp").textContent = t(unsure ? "stamp_unsure" : isAi ? sAi : sHu);
+  $("verdict").textContent = unsure ? t("v_unsure", {x: t(isAi ? xAi : xHu)}) : t(isAi ? vAi : vHu);
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  $("conf").textContent = cap(t("c_" + d.confidence));
+  $("dur").textContent = t("dur", {s: d.duration_s});
+  $("lat").textContent = t("lat", {s: (d.latency_ms / 1000).toFixed(1)});
+  $("unsureNote").textContent = unsure ? t("unsure_note") : "";
+  $("gnum").style.color = `var(--${kind})`;
+  $("gfill").style.stroke = `var(--${kind})`;
+  $("pbwarn").innerHTML = byPb ? t("mic_note", {v: d.voice_ai, p: Math.round(d.played)}) : t(strong || isAi ? "pbwarn" : "pbweak");
+  return {kind, played: played || byPb, pb};
+}
+
+function showResult(d) {
+  View.result = d; View.lampOut = "lamp_done";
+  $("empty").classList.add("hidden"); document.querySelector(".stage").classList.remove("waiting");
+  $("result").classList.remove("on"); void $("result").offsetWidth; $("result").classList.add("on");
+  $("details").classList.add("on");
+  const {played, pb} = paintVerdict(d);
+  setNeedle(0); requestAnimationFrame(() => requestAnimationFrame(() => setNeedle(d.ai)));
+  const t0 = performance.now(), from = 0;
+  const count = now => { const k = Math.min(1, (now - t0) / 900); $("gnum").textContent = (from + (d.ai - from) * (1 - Math.pow(1 - k, 3))).toFixed(1) + "%"; if (k < 1) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  const voice = d.voice_ai ?? d.ai;              // the voice model alone (the gauge shows the final decision)
+  $("anum").textContent = voice + "%";
+  led($("aled"), voice, voice >= 50 ? "var(--ai)" : "var(--human)");
+  const hasPb = pb !== null && pb !== undefined;
+  $("pbrow").classList.toggle("hidden", !hasPb); $("pbwarn").classList.toggle("hidden", !played);
+  const pv = d.played ?? pb;   // microphone: calibrated, 50% = threshold
+  if (hasPb) { $("pnum").textContent = pv + "%"; led($("pled"), pv, "var(--warn)"); }
+  const n = d.timeline.length;
+  $("timeline").innerHTML = d.timeline.map((p, i) =>
+    `<div class="${p >= 50 ? "a" : "h"}" title="${i}–${i + 2} s: ${p}%" style="--o:${(0.35 + 0.65 * Math.abs(p - 50) / 50).toFixed(2)};animation-delay:${i * 40}ms">${n <= 8 ? `<span>${Math.round(p)}%</span>` : ""}</div>`).join("");
+  const every = n <= 16 ? 1 : n <= 40 ? 5 : 10;
+  $("ticks").innerHTML = d.timeline.map((_, i) => `<span>${i % every === 0 ? i + "s" : ""}</span>`).join("");
+  fbSay("", ""); document.querySelectorAll("#fb button").forEach(x => { x.disabled = false; x.classList.remove("chosen"); });
+  View.render();
+  if (window.innerWidth <= 900) $("result").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+document.querySelectorAll("#fb button").forEach(b => b.onclick = async () => {
+  if (!current) return;
+  if (!$("consent").checked) { fbSay(t("fb_consent"), "err"); return; }
+  const fd = new FormData(); fd.append("audio", current, current.name); fd.append("label", b.dataset.label); fd.append("source", currentIsMic ? "mic" : "file"); addContrib(fd);
+  document.querySelectorAll("#fb button").forEach(x => x.disabled = true);
+  fbSay(t("fb_sending"), "");
+  try {
+    const r = await fetch("/feedback", {method: "POST", body: fd}); const d = await r.json();
+    if (!r.ok) throw new Error(d.need ? t("err_" + d.need) : d.error);
+    b.classList.add("chosen");
+    fbSay("✓ " + t("fb_saved", {l: t(b.dataset.label === "ai" ? "fb_ai" : "fb_human"), n: d.total_feedback}), "ok");
+  } catch (e) { fbSay("✗ " + e.message, "err"); document.querySelectorAll("#fb button").forEach(x => x.disabled = false); }
+});
+function fbSay(text, kind) { const el = $("fbStatus"); el.textContent = text; el.className = "small " + kind; }
+
+/* ================================================= collect tab */
+let collected = null;
+function nextSentence() { $("sentence").textContent = SENTENCES.length ? SENTENCES[Math.floor(Math.random() * SENTENCES.length)] : t("c_say"); }
+$("next").onclick = nextSentence; nextSentence();
+$("rec2").onclick = () => Rec.state === "recording" ? Rec.stop()
+  : Rec.start({btn: $("rec2"), timer: $("timer2"), lamp: "lampCol"}, (f, d) => {
+      collected = f; $("player2").src = URL.createObjectURL(f); $("player2").classList.remove("hidden");
+      $("save").disabled = d < 1.2; $("cstatus").textContent = t(d < 1.2 ? "c_too_short" : "c_listen");
+      $("cstatus").classList.toggle("err", d < 1.2);
+    });
+try { $("speaker").value = localStorage.getItem("vox_speaker") || ""; } catch (e) {}
+// "My own voice" / "AI from a phone": a two-way switch that fills the hidden #label field the form sends
+document.querySelectorAll(".kindsw button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".kindsw button").forEach(x => x.classList.toggle("on", x === b));
+  $("label").value = b.dataset.kind;
+});
+function addContrib(fd) {
+  fd.append("code", $("accessCode").value.trim());
+  fd.append("consent", $("consent").checked ? "yes" : "no");
+}
+try {
+  $("accessCode").value = localStorage.getItem("vox_code") || "";
+  $("consent").checked = localStorage.getItem("vox_consent") === "v1";
+} catch (e) {}
+$("accessCode").addEventListener("change", () => { try { localStorage.setItem("vox_code", $("accessCode").value.trim()); } catch (e) {} });
+// the same consent box is shown in the Collect tab and next to the feedback buttons: keep both in sync
+["consent", "fbConsent"].forEach(id => $(id).addEventListener("change", () => {
+  const on = $(id).checked; $("consent").checked = on; $("fbConsent").checked = on;
+  try { localStorage.setItem("vox_consent", on ? "v1" : ""); } catch (e) {}
+}));
+$("fbConsent").checked = $("consent").checked;
+$("save").onclick = async () => {
+  if (!collected) return;
+  if (!$("consent").checked) { $("cstatus").textContent = t("err_consent"); $("cstatus").classList.add("err"); return; }
+  $("save").disabled = true;
+  const fd = new FormData(); fd.append("audio", collected, collected.name);
+  fd.append("speaker", $("speaker").value); fd.append("label", $("label").value); addContrib(fd);
+  try {
+    const r = await fetch("/collect", {method: "POST", body: fd}); const d = await r.json();
+    if (!r.ok) throw new Error(d.need ? t("err_" + d.need) : d.error);
+    try { localStorage.setItem("vox_speaker", $("speaker").value); } catch (e) {}
+    $("cstatus").textContent = "✓ " + t("c_saved", {f: d.saved, n: d.count_for_speaker});
+    $("cstatus").classList.remove("err");
+    collected = null; $("player2").classList.add("hidden"); nextSentence(); loadStats();
+  } catch (e) { const k = serverError(e.message); $("cstatus").textContent = k ? t(k) : e.message; $("cstatus").classList.add("err"); $("save").disabled = false; }
+};
+async function loadStats() {
+  try {
+    const d = await (await fetch("/stats")).json();
+    $("stats").innerHTML = [["k_hf", d.human_files], ["k_af", d.ai_files]]
+      .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${t(k)}</span></div>`).join("");
+  } catch (e) {}
+}
+
+/* ================================================= about tab */
+const esc = x => String(x).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+async function loadAbout() {
+  let d; try { d = await (await fetch("/about")).json(); } catch (e) { return; }
+  if (d.data && d.data.human) {
+    $("dstats").innerHTML = [["k_hf", d.data.human.files], ["k_hm", Math.round(d.data.human.minutes)],
+      ["k_af", d.data.ai.files], ["k_am", Math.round(d.data.ai.minutes)]]
+      .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${t(k)}</span></div>`).join("");
+  }
+  // a fixed-width bar track, so every bar in a column starts and ends at the same place
+  const track = (v, color) => `<span class="track"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%;background:${color}"></i></span>`;
+  const grade = v => v >= .9 ? "var(--human)" : v >= .75 ? "var(--warn)" : "var(--ai)";
+  const pc = v => v === null || v === undefined || isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
+  const thousands = n => Number(n).toLocaleString("en-US");
+  if (d.experiments.length) {
+    const f = x => x === "" || isNaN(+x) ? "–" : (+x).toFixed(3);
+    $("exps").innerHTML = `<tr><th></th><th>${t("col_app")}</th><th class="num">${t("col_acc")}</th><th class="num">${t("col_eer")} (EER)</th><th></th></tr>` +
+      d.experiments.map(r => `<tr class="${r.id === d.selected ? "sel" : ""}"><td class="id">${esc(r.id)}</td>
+        <td>${esc(r.approach.replace(/\s*\([^)]*\)/g, ""))}</td><td class="num">${f(r.acc)}</td>
+        <td class="num">${f(r.eer)}</td><td class="barcell">${track((+r.eer || 0) / .5, r.id === d.selected ? "var(--orange)" : "var(--rule2)")}</td></tr>`).join("");
+  } else $("exps").innerHTML = '<tr><td class="small">Run scripts/train.py to fill this table.</td></tr>';
+  if (d.breakdown) {
+    const att = [...d.breakdown.attack].sort((a, b) => (b.key === "human") - (a.key === "human") || b.acc - a.acc);
+    $("bdAtt").innerHTML = `<tr><th>${t("col_type")}</th><th class="num">${t("col_n")}</th><th class="num">${t("col_ok")}</th><th></th></tr>` +
+      att.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${thousands(r.n)}</td><td class="num">${pc(r.acc)}</td><td class="barcell">${track(r.acc, grade(r.acc))}</td></tr>`).join("");
+    const order = ["uz", "en", "ru", "team"], rank = k => (order.indexOf(k) + 1) || 99;
+    // one legend above the cards names the two figures; each card shows only the language and its two numbers
+    const code = {uz: "UZ", en: "EN", ru: "RU", team: "MIC"};
+    const ring = (v, cls) => v == null ? "" : `<div class="lval ${cls}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="rt"/>
+        <circle cx="18" cy="18" r="15.5" class="rf" pathLength="100" stroke-dasharray="${(v * 100).toFixed(1)} 100"/></svg><b>${pc(v)}</b></div>`;
+    $("bdLang").innerHTML = [...d.breakdown.lang].sort((a, b) => rank(a.key) - rank(b.key)).map(r => `<div class="lcard">
+        <div class="lhead"><h4>${esc(I18N[LANG]["lang_" + r.key] || I18N.en["lang_" + r.key] || r.key)}</h4><span class="lcode">${code[r.key] || esc(r.key)}</span></div>
+        <div class="lvals">${ring(r.human_acc, "h")}${ring(r.ai_acc, "a")}</div></div>`).join("");
+    $("bd").classList.remove("hidden");
+  }
+  if (d.playback && d.playback.results) {
+    // per real microphone recording, with the calibrated threshold (nested estimate, train_playback.py)
+    $("pbtbl").innerHTML = `<tr><th>${t("col_model")}</th><th class="num">${t("pb_acc")}</th><th class="num">${t("pb_live")}</th><th class="num">${t("pb_caught")}</th></tr>` +
+      Object.entries(d.playback.results).map(([n, r]) => `<tr class="${n === d.playback.approach ? "sel" : ""}"><td>${esc(n.replace(/\s*\([^)]*\)/g, ""))}</td>
+        <td class="num">${pc(r.mic_acc)}</td><td class="num">${pc(r.mic_live_ok)}</td><td class="num">${pc(r.mic_replay_caught)}</td></tr>`).join("");
+    $("pbnote").textContent = t("pb_counts", {r: d.playback.n_real_replays, l: d.playback.n_live}) + " " + t(d.playback.enabled ? "pb_on" : "pb_off");
+    $("pbcard").classList.remove("hidden");
+  }
+  const ts = Date.now();
+  $("figsBody").innerHTML = `<div class="figgrid">` +
+    (d.roc ? `<figure><figcaption>${t("a_roc")}</figcaption><img class="fig" src="/results/roc_best.png?${ts}" alt="ROC"></figure>` : "") +
+    (d.prep ? `<figure><figcaption>${t("a_prep")}</figcaption><img class="fig" src="/results/preprocessing_example.png?${ts}" alt="preprocessing"></figure>` : "") + `</div>`;
+  $("figs").classList.toggle("hidden", !d.roc && !d.prep);
+}
+
+/* ================================================= drawing helpers */
+function prepCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const c = cv.getContext("2d"); c.clearRect(0, 0, w, h); return c;
+}
+async function drawFileWave(file, cv) {
+  let ctx;
+  try {
+    ctx = new AudioContext();
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const v = buf.getChannelData(0), c = prepCanvas(cv), w = cv.width, h = cv.height;
+    const step = Math.max(1, Math.floor(v.length / w)); let peak = 1e-6;
+    for (let i = 0; i < v.length; i += 64) peak = Math.max(peak, Math.abs(v[i]));
+    c.fillStyle = cssVar("--ink");
+    const bw = Math.max(2, Math.round(3 * (window.devicePixelRatio || 1)));
+    for (let x = 0; x < w; x += bw + 1) {
+      let mx = 0; const s = x * step;
+      for (let i = s; i < s + step * bw && i < v.length; i += 4) mx = Math.max(mx, Math.abs(v[i]));
+      const bh = Math.max(1, (mx / peak) * h * 0.85); c.fillRect(x, (h - bh) / 2, bw, bh);
+    }
+  } catch (e) { prepCanvas(cv); }
+  finally { if (ctx) ctx.close().catch(() => {}); }
+}
+
+document.addEventListener("keydown", e => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (!$("tab-about").classList.contains("hidden")) return;
+  if (e.key === "r" || e.key === "R") ($("tab-check").classList.contains("hidden") ? $("rec2") : $("rec")).click();
+  if (e.key === "Enter" && !$("analyze").disabled && !$("tab-check").classList.contains("hidden")) $("analyze").click();
+});
+window.addEventListener("beforeunload", () => Rec.stop());
+
+
+/* ================================================= access code gate (only when the app is shared) */
+let codeVerified = false;
+async function tryCode(code) {
+  const fd = new FormData(); fd.append("code", code);
+  try { const r = await fetch("/check_code", {method: "POST", body: fd}); return r.ok; } catch (e) { return false; }
+}
+function lock(on) { document.body.classList.toggle("locked", on); $("gate").classList.toggle("hidden", !on); }
+async function verifyStoredCode() {
+  const c = $("accessCode").value.trim();
+  if (c && await tryCode(c)) { codeVerified = true; lock(false); } else { lock(true); $("gateCode").focus(); }
+}
+$("gateForm").onsubmit = async e => {
+  e.preventDefault();
+  const c = $("gateCode").value.trim();
+  if (!c) { $("gateErr").textContent = t("err_code"); return; }
+  if (await tryCode(c)) {
+    codeVerified = true; $("accessCode").value = c;
+    try { localStorage.setItem("vox_code", c); } catch (e2) {}
+    $("gateErr").textContent = ""; lock(false);
+  } else $("gateErr").textContent = t("err_code");
+};
+
+/* ================================================= server health (shown as a banner, re-checked every 15 s) */
+let health = {ok: true};
+function paintBanner() {
+  const b = $("banner");
+  b.textContent = health.down ? t("srv_down") : !health.ok ? t("srv_bad", {e: health.error || "?"}) : "";
+  b.classList.toggle("hidden", health.ok && !health.down);
+}
+async function checkHealth() {
+  try {
+    const r = await fetch("/health", {cache: "no-store"});
+    health = await r.json(); health.down = false;
+    $("codeRow").classList.toggle("hidden", !health.code_required);
+    if (health.code_required && !codeVerified) verifyStoredCode();
+  } catch (e) { health = {ok: false, down: true}; }
+  paintBanner();
+}
+checkHealth(); setInterval(checkHealth, 15000);
+const _applyLang = applyLang;     // the Collect lamp is translated like the others while it shows "standby"
+applyLang = () => { _applyLang(); if ($("lampCol").className === "lamp") setLamp("lampCol", "lamp_idle"); };
+applyLang();
+</script>
+</body>
+</html>

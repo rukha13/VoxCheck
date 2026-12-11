@@ -1,0 +1,23 @@
+# ---- data: large or personal, never in git ----
+# dataset/ = all audio (~19k files, incl. team voice recordings = personal data) + processed features.
+# Rebuild with the commands in README; share recordings through a private drive, not this repo.
+dataset/
+static/samples/human-*
+# voice clones of real people: keep local
+tests/audio/unseen_fakes/
+
+# ---- downloaded tools: ffmpeg + cloudflared (~160 MB, see README) ----
+tools/
+
+# ---- python / editor ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+.claude/
+.vscode/
+.idea/
+
+# ---- playback retrains that were not good enough (see scripts/train_playback.py) ----
+models/playback_candidate*
+results/playback_candidate.md
