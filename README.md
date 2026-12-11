@@ -341,8 +341,8 @@ GPU training needs the CUDA build of PyTorch: `pip install torch --index-url htt
 
 **Code:** clone, work on your own branch, open a pull request.
 ```powershell
-git clone https://github.com/turgunpulatn/AI_project.git
-cd AI_project
+git clone https://github.com/rukha13/VoxCheck.git
+cd VoxCheck
 pip install -r requirements.txt
 git checkout -b <your-name>/<what-you-change>
 ```
